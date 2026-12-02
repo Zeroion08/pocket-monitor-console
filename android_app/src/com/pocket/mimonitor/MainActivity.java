@@ -1140,8 +1140,8 @@ public class MainActivity extends Activity {
         String key;
         int min, max;
         SeekBar bar;
-        /** 只有首页「亮度」挂了环形仪表。 */
-        RingGauge gauge;
+        /** 只有首页「亮度」挂了翻页数字。 */
+        FlipNumber flip;
     }
 
     private static class ChipSpec {
@@ -1171,27 +1171,41 @@ public class MainActivity extends Activity {
         spec.min = min;
         spec.max = max;
 
-        // 首页的亮度：先放一个环形仪表（照监控项目的同心圆风格），滑杆在下面
+        // 首页的亮度：一条窄带 —— 左边「屏幕亮度」，右边翻页时钟式大数字 + %，
+        // 高度只有 58dp 左右，不占页面位置（原来的环形仪表显示有 bug，已去掉）
         if (pageIndex == 0 && "backlight".equals(key)) {
-            LinearLayout gaugeCard = Ui.card(this);
-            gaugeCard.setGravity(android.view.Gravity.CENTER);
-            android.widget.TextView cap = Ui.title(this, "屏幕亮度");
-            cap.setGravity(android.view.Gravity.CENTER);
-            gaugeCard.addView(cap);
-            RingGauge g = new RingGauge(this, "%");
-            g.setRange(min, max);
-            g.setValue(initial);
-            gaugeCard.addView(g, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            page.addView(gaugeCard, Ui.cardLp(this));
-            spec.gauge = g;
+            LinearLayout bigCard = Ui.card(this);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+            LinearLayout left = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            left.addView(Ui.title(this, "屏幕亮度"));
+            left.addView(Ui.hint(this, "拖动下方滑杆调整"));
+            row.addView(left, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+            FlipNumber flip = new FlipNumber(this);
+            flip.setRange(min, max);
+            flip.setValue(initial);
+            row.addView(flip, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 58)));
+
+            android.widget.TextView unit = Ui.num(this, "%", 18, Ui.SUB, true);
+            unit.setPadding(Ui.dp(this, 6), 0, 0, 0);
+            row.addView(unit);
+
+            bigCard.addView(row);
+            page.addView(bigCard, Ui.cardLp(this));
+            spec.flip = flip;
         }
 
         LinearLayout card = Ui.sliderCard(this, label, min, max, initial,
                 new SeekBar.OnSeekBarChangeListener() {
                     @Override
                     public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                        if (spec.gauge != null) spec.gauge.animateTo(p + spec.min);
+                        if (spec.flip != null) spec.flip.setValue(p + spec.min);
                     }
 
                     @Override
