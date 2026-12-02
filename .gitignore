@@ -1,0 +1,26 @@
+# ---- 签名密钥：绝对不要提交 ----
+*.keystore
+*.jks
+app.keystore
+osd.keystore
+
+# ---- 构建产物 ----
+build/
+*.apk
+!/android_app/assets/*.apk
+!/osd_apk/assets/*.apk
+classes/
+*.class
+*.dex
+
+# ---- 本地配置 ----
+local.properties
+.venv*/
+venv/
+
+# ---- 编辑器 / 系统 ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

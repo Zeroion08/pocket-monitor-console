@@ -1,121 +1,146 @@
-# Redmi G Pro 27U 手机控制台 (Pocket Monitor Console)
+# 红米 G Pro 27U 显示器 · 手机控制台
 
-> **基于 [YiHoooong/Mimonitor_Toolbox](https://github.com/YiHoooong/Mimonitor_Toolbox) 二次开发**
+用手机通过 **ADB 无线控制**红米 G Pro 27U 显示器的控制台 App。
+纯 TCP 实现 ADB 协议 —— **不依赖 root、不需要电脑、不需要第三方 App**。
 
-用手机 ADB 无线控制红米 G Pro 27U 显示器 —— 亮度、对比度、图像模式、信号源、刷新率、准星、电源、HDR/SDR 记忆，还有 ADB 保活守护，重启显示器再也不用手动开 ADB。
+`versionName 2.22` · `versionCode 42` · 包名 `com.pocket.mimonitor` · Android 7.0+（minSdk 24 / targetSdk 34）
 
-**当前版本：v2.15** · 下一节下载
+<p>
+<img src="docs/screenshots/remote-top.png" width="32%" alt="遥控页">
+<img src="docs/screenshots/remote-bottom.png" width="32%" alt="遥控页下半">
+<img src="docs/screenshots/osd-live.png" width="32%" alt="显示器端 OSD 胶囊">
+</p>
+
+> 截图：遥控页（上/下半）与显示器端 OSD 胶囊状态条。
 
 ## 下载
 
-| 文件 | 说明 |
-|---|---|
-| **[`redmiGPRO27U.PocketMonitorConsole.v2.15.apk`](../../releases/download/2.15/redmiGPRO27U.PocketMonitorConsole.v2.15.apk)** | 手机 App，**最新版**（推荐） |
-| [`PocketMonitorConsole-Release-v2.5.zip`](./PocketMonitorConsole-Release-v2.5.zip) | 完整发布包：源码 + 构建脚本 + Windows 电脑端 + ADB 保活教程 + 修复脚本 |
+到 [Releases](../../releases) 下载最新的 `.apk`，传到手机上安装。
 
-> 想找 ADB 保活教程、电脑端工具、源码，都在那个 zip 的 `release/` 目录里。
-> **升级**：v2.5 → v2.15 用同一把签名证书，**直接覆盖安装即可**，不用卸载。
-
-## 版本记录
-
-### v2.15（2026-12-02）
-
-比 v2.5 增加约 40% 代码量，主要新增：
-
-- **多显示器**：局域网自动搜索，多台时手动选择并记住；「未找到 / 设备不匹配」有明确提示
-- **准星辅助**：准星、动态准星、狙击镜、狙击镜夜视，可设为「仅游戏模式自动开启」
-- **电源控制**：关机 / 息屏 / 重启、远程唤起语音助手（息屏可用遥控唤醒）
-- **画面增强**：刷新率 / FreeSync 设置、运动补偿（插帧，观影建议开、竞技建议关）
-- **游戏模式**：可自动切换（受显示器固件限制）
-- **模式记忆**：替代原来的「精密控光记忆」，按 HDR / SDR 信号分别记住图像模式并自动应用
-- **界面换色**：白色主题 / 深色模式
-- **启动页**：可指定每次打开进入哪个页面
-- **定时器 / 秒表 / 计数器**
-- **向显示器安装应用**：选 APK 直接装到显示器，失败会提示是否签名冲突
-- 触感反馈（新增 `VIBRATE` 权限）
-
-### v2.5（2026-11-16）
-
-首个公开版本：手机端控制台、自动重连、HDR/SDR 分档、精密控光记忆、ADB 保活一键部署。
-
-## 快速开始
-
-### 1. 安装 APK
-
-到 [Releases](../../releases) 下最新的 `.apk`，传到手机安装。
-
-### 2. 连接显示器
-
-- 手机和显示器连**同一个 WiFi**（不要用访客网络）
-- 打开 App → 点「自动搜索显示器」（v2.15 起支持自动发现；也可以手填 IP）
-- 显示器 IP 在：遥控器 → 设置 → 网络
-
-### 3. 部署 ADB 保活（推荐，一次性）
-
-- 点底部「设置」→「ADB 保活守护」→「**一键部署 / 修复**」
-- 之后重启显示器，ADB 自动恢复，不用再手动开
-
-详细步骤见 zip 里的 `release/dist/ADB保活部署教程.txt`
+- 与 v2.5 **同一签名证书**，覆盖安装即可升级，不用卸载。
+- `osd-signed.apk` 已内置进主 App 的 assets，通常**不需要**手动安装；首次改参数时 App 会通过 ADB 静默推到显示器装上。
 
 ## 功能
 
-| 页面 | 功能 |
+六个页面（底部 tab）：
+
+| 页面 | 内容 |
 |---|---|
-| **主控台** | 图像模式（标准/游戏/电影）、亮度、精密控光、快捷控制 |
-| **画面** | 亮度、对比度、色温、动态对比度、HDR 色调映射、动态清晰度、暗部增强 |
-| **游戏** | 准星 / 动态准星 / 狙击镜 / 狙击镜夜视、运动补偿、游戏模式、刷新率 |
-| **信号源** | HDMI 1 / HDMI 2 / DP / USB-C 一键切换 |
-| **电源** | 关机 / 息屏 / 重启 / 语音助手 |
-| **设置** | 设备地址与多设备管理、ADB 保活部署、HDR/SDR 模式记忆、自动重连、界面换色、启动页 |
+| **主控台** | 连接状态、亮度、图像模式、白平衡、色温等实时参数 |
+| **画面** | HDR/SDR、局部调光、色域、色温、响应时间、MEMC 运动补偿滑杆与开关 |
+| **游戏** | 320Hz 模式、FreeSync、准星 / 狙击镜，HDR/SDR 自动识别 |
+| **遥控** | 电源（息屏/重启/唤醒）置顶 → 信号源 → 常用键 → 圆环方向盘；含语音助手 |
+| **信号源** | HDMI / DP / 电视等信号源切换 |
+| **设置** | 界面风格（iOS / 经典双主题 × 深浅色）、默认启动页、ADB 保活、语言、关于 |
 
-### HDR/SDR 分档
+其它特性：
 
-| 按钮 | SDR 信号 | HDR 信号 |
-|---|---|---|
-| 标准 | 14 | 22 |
-| 游戏 | 10 | 15 |
-| 电影 | 9 | 17 |
+- **局域网自动扫描 + 自动连接**，也保留手动输入 IP（默认 `192.168.1.9:5555`）
+- 扫描策略：网卡枚举选网段 → 64 并发 TCP 预筛 → 串行 ADB 验证 → 2s 重试 → 命中 MiTV 早退
+- 全页面按键模拟振动（轻触 / 确认 / 电源分级）
+- 顶部型号自动识别：`MiTV-MFFU1` → 红米 G Pro 27U，`MiBOX4` → 小米盒子 4S
+- 遥控页「回到目标信号源」：点按切回、长按把当前信号设为目标
+- **显示器端 OSD**：每次参数修改成功后，显示器底部弹出胶囊状态条（如「运动补偿 · 开」），2.2 秒自动消失
 
-### 模式记忆（v2.15 起）
+## 连接
 
-开启后按当前信号（HDR / SDR）分别记住图像模式；切换信号源时自动应用对应档位，也能设成「切回之前的画面模式」。
+1. 显示器开启 ADB 调试（端口 5555），手机与显示器处于**同一局域网**。
+2. 打开 App，自动扫描网段并连接型号含 `mitv` / `mffu` 的设备。
+3. 自动搜不到时，在设置里手动输入显示器 IP（`192.168.1.9:5555` 或直接 IP）。
 
-## 电脑端工具
+实测该显示器 `ro.adb.secure=0`，**无需授权弹窗**，装 App 即可连。
 
-如果需要电脑控制台：
+排障顺序：
 
-- **Windows**：`RedmiMonitorConsole.exe`（完整桌面版，在 zip 的 `release/minimal_ui/`）
-- **ADB 修复脚本**：`Fix-ADB-Connect.bat`（解决 adb daemon 冷启动慢导致的连接超时）
+1. 显示器 5555 端口是否开放
+2. 手机与显示器是否同网段
+3. IP 是否因 DHCP 改变（历史曾从 `.8` 漂到 `.9`）
+4. 显示器是否正被另一台设备连接 —— 老 adbd **只服务一个客户端**，需先断开对方
 
-## 技术细节
+## 从源码构建
 
-- **纯 Java 实现**，无 Gradle，无 Android Studio，无第三方依赖
-- **ADB 协议层**：TCP 直连 adbd（端口 5555），含 AUTH SHA1 签名、shell/sync 通道
-- **构建**：`bash build_apk.sh`（aapt2 → javac → d8 → zipalign → apksigner）
-- **min SDK 24**（Android 7.0+），target SDK 34
+工具链：aapt2 → javac → d8 → zipalign → apksigner，**不使用 Gradle、不用 Android Studio**。
+
+```bash
+cd android_app
+bash build_apk.sh
+```
+
+产物：`PocketMonitorConsole.apk` 与 `红米显示器-手机控制台.apk`。
+
+OSD 助手单独构建（会自动嵌入主工程 assets）：
+
+```bash
+cd osd_apk
+bash build_osd.sh
+cd ../android_app && bash build_apk.sh
+```
+
+> ⚠️ 构建脚本头部写死了作者本机的 SDK 路径，**换机器要先改这几行**：
+> `JDK` / `BT` / `AJ` / `PY`。
+>
+> ⚠️ 本仓库**不含签名密钥**（`app.keystore` / `osd.keystore` 已 gitignore）。
+> 脚本在你没有密钥时会自动生成一把新的 —— 换密钥意味着**已安装的用户必须先卸载**才能覆盖安装，
+> 所以正式发布请继续使用你自己保留的那把密钥。
+
+### 版本同步规则（三处必须一致）
+
+1. `android_app/AndroidManifest.xml` — `versionCode` +1、`versionName`
+2. `android_app/src/com/pocket/mimonitor/MainActivity.java` — 设置页 About 文案里的版本号
+3. `android_app/res/values/strings.xml` — `app_name` 里的版本号
+
+新增 `.java` 文件**必须**加进 `build_apk.sh` 的 `SRCS` 显式清单，否则 javac 报「找不到符号」。
 
 ## 仓库结构
 
 ```
-PocketMonitorConsole-Release-v2.5.zip     # 完整发布包（源码 + 构建 + 电脑端 + 教程）
-README.md
+android_app/                  # 主工程（纯 Java，无 Gradle）
+├── AndroidManifest.xml
+├── build_apk.sh              # 一键构建 + 签名
+├── gen_icon.py               # 图标生成
+├── ADB保活部署教程.txt
+├── res/                      # 图标与字符串
+├── assets/                   # 内置 ADB 密钥 + 守护 APK + 工具 jar
+│   ├── osd-signed.apk        # 显示器端 OSD 助手
+│   ├── adbguardian-signed.apk
+│   ├── ColorfulLedTool.jar
+│   ├── MtkDirectTool.jar
+│   └── adb_key.txt
+└── src/com/pocket/mimonitor/
+    ├── MainActivity.java     # UI 与 6 个页面（~80KB）
+    ├── Monitor.java          # 参数命令层（含 OSD 挂钩）
+    ├── AppState.java         # SharedPreferences 与扫描编排
+    ├── AdbConnection.java    # ADB TCP 协议实现（含 AUTH SHA1 签名）
+    ├── AuthKeys.java         # 密钥生成与签名
+    ├── Ui.java               # 纯代码 UI 工具与双主题调色板
+    ├── IconView.java         # Canvas 手绘 iOS 线性图标
+    ├── CirclePad.java        # 圆环方向盘
+    ├── Haptics.java          # 分级振动
+    └── Dbg / ShellTest / ...  # 桌面验证工具，不进 APK
+
+osd_apk/                      # 显示器端 OSD 浮层小工程
+└── src/com/pocket/osd/OsdActivity.java
+
+docs/screenshots/             # 截图
+archive/                      # 历史发布包（v2.5）
 ```
 
-解压 zip 后：
+## 版本记录
 
-```
-release/
-├── android_app/              # 手机 App 源码 + 构建脚本
-│   ├── src/com/pocket/mimonitor/
-│   ├── assets/               # 内置 ADB 密钥 + 守护 APK
-│   └── build_apk.sh          # 构建脚本
-├── dist/                     # 发布文件（APK + 教程 + 修复脚本）
-├── minimal_ui/               # Windows 桌面版源码（极简控制台）
-└── adb-fix-share/            # ADB 连接修复脚本
-```
+### v2.22（2026-12-02）
 
-> 说明：仓库里的 zip 是 **v2.5 时代的快照**，v2.15 的源码还在整理中。
-> 后续会把源码展开成可直接浏览的目录结构（现在 GitHub 上只能看到压缩包）。
+- 六个页面成型：主控台 / 画面 / 游戏 / 遥控 / 信号源 / 设置
+- **遥控页**：电源置顶、圆环方向盘、常用键、信号源回切（点按切回 / 长按设为目标）
+- **显示器端 OSD**：参数修改后显示器底部弹胶囊状态条，2.2 秒自动消失
+- 游戏页：320Hz 模式、FreeSync、准星 / 狙击镜
+- 画面页：MEMC 运动补偿、局部调光、色域、响应时间
+- **双主题**：iOS 风格 / 经典，各含深浅色；可设默认启动页
+- 分级振动反馈、型号自动识别（MiTV-MFFU1 / MiBOX4）
+- 局域网扫描对齐桌面版策略（并发预筛 + 串行验证 + 早退）
+
+### v2.5（2026-11-16）
+
+首个公开版本：手机端控制台、自动重连、HDR/SDR 分档、精密控光记忆、ADB 保活一键部署。
 
 ## 致谢与声明
 
@@ -125,24 +150,28 @@ release/
 |---|---|
 | **原作者** | [@YiHoooong](https://github.com/YiHoooong) |
 | **原仓库** | [YiHoooong/Mimonitor_Toolbox](https://github.com/YiHoooong/Mimonitor_Toolbox) |
-| **原项目描述** | Redmi G Pro 27U 2026 显示器 ADB 控制工具（第三方桌面控制台） |
+| **原项目描述** | Redmi G Pro 27U 显示器 ADB 控制工具（第三方桌面控制台） |
 
-> ⚠️ 原仓库当前**未声明开源许可证**，版权归 @YiHoooong 所有。本仓库是基于其研究与实现的**移动端移植 + 功能扩展**，仅供学习交流使用。如需商用或二次分发，请先联系原作者获取授权。
+> ⚠️ 原仓库当前**未声明开源许可证**，版权归 @YiHoooong 所有。本仓库是基于其研究与实现的
+> **移动端移植 + 功能扩展**（手机 App、OSD 浮层、双主题、遥控方向盘等），仅供学习交流使用。
+> 如需商用或二次分发，请先联系原作者获取授权。
 
-### 本项目额外做的事情
+## 已知限制
 
-- 📱 **手机 App**（Android）：完整的手机端控制器，不再需要电脑
-- 🔄 **自动重连**：后台挂久了自动恢复连接，不再报 Broken pipe
-- 🎯 **HDR/SDR 分档**：图像模式按信号源自动切换 HDR/SDR 枚举
-- 🧠 **模式记忆**：SDR/HDR 各存一个档位，切换自动应用
-- 🛡️ **ADB 保活一键部署**：内置守护 APK，全新显示器一键安装
-- 🎨 **UI**：深色 / 白色主题，排版适配手机
-- 🖥️ **多显示器**：局域网自动搜索，多台设备可选（v2.15）
-- 🎯 **准星辅助 / 电源控制 / 运动补偿**（v2.15）
+- 显示器端 ADB 为**单客户端**：手机 App、电脑工具、模拟器测试 App 不能同时连同一台显示器。
+- OSD 弹出依赖显示器允许安装第三方 APK；部分固件可能拦截，此时参数仍生效，只是不弹提示。
+- 语音助手走系统 Assist 通道 + `KEYCODE_ASSIST` 双保险，个别 MiTV 固件无响应属固件限制。
+- 电视系统 4K UI 解锁仍在研究中，本版本未包含。
+
+## 安全说明
+
+- `android_app/assets/adb_key.txt` 是一把 **ADB 私钥**（DER/base64），用于 ADB 客户端鉴权。
+  实测该显示器 `ro.adb.secure=0`，这把钥匙实际未启用；若你介意，可以自行替换该文件后重新构建。
+- 除 ADB 之外，本 App 不申请任何敏感权限（仅网络、WiFi 状态、振动）。
 
 ## 免责声明
 
-- 本工具通过 ADB 调试接口控制显示器，属非官方用法
+- 本工具通过 ADB 调试接口控制显示器，属**非官方用法**
 - 小米可能在后续系统更新中限制此行为，请谨慎使用
 - 使用本工具造成的任何后果自负
 - **请尊重原作者的劳动成果，保留本声明与致谢**
@@ -151,4 +180,4 @@ release/
 
 原仓库 [YiHoooong/Mimonitor_Toolbox](https://github.com/YiHoooong/Mimonitor_Toolbox) 未声明许可证。
 
-本仓库的**手机端移植代码**以 [MIT License](./LICENSE) 发布；原作者的命令层/协议实现/守护 APK 仍归原作者所有。
+本仓库的**手机端移植代码**以 [MIT License](./LICENSE) 发布；原作者的命令层 / 协议实现 / 守护 APK 仍归原作者所有。
