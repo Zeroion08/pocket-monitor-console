@@ -8,6 +8,7 @@ import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -109,6 +110,8 @@ public final class Ui {
         GradientDrawable d = new GradientDrawable();
         d.setColor(CARD);
         d.setCornerRadius(dp(c, 24));
+        // 1px 发丝描边：让面板有边界，是"仪器感"最便宜的一步
+        d.setStroke(Math.max(1, dp(c, 1)), LINE);
         l.setBackground(d);
         int p = dp(c, 16);
         l.setPadding(p, p, p, p);
@@ -137,6 +140,83 @@ public final class Ui {
 
     public static TextView hint(Context c, String s) {
         return text(c, s, 12, SUB, false);
+    }
+
+    /**
+     * 数值文本：等宽字形。多行/多块数值纵向对齐后，扫读速度明显快于比例字体，
+     * 这是监控类界面"专业感"的主要来源之一（比加动效有效）。
+     */
+    public static TextView num(Context c, String s, float sp, int color, boolean bold) {
+        TextView t = text(c, s, sp, color, bold);
+        t.setTypeface(Typeface.create(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL));
+        return t;
+    }
+
+    /**
+     * 按下反馈：按下缩到 96%（200ms 强缓出），松手用阻尼弹簧回弹。
+     * 只加视觉，不吞事件 —— 点击监听照常工作。
+     *
+     * <p>兜底：如果宿主 View 不可点击（收不到 ACTION_UP），600ms 后也会自己弹回来，
+     * 不会永久卡在缩小的状态。
+     */
+    public static void pressFeedback(final View v) {
+        v.setOnTouchListener(new View.OnTouchListener() {
+            private boolean down;
+            private final Runnable safe = new Runnable() {
+                @Override
+                public void run() {
+                    if (down) {
+                        down = false;
+                        bounceBack(v);
+                    }
+                }
+            };
+
+            @Override
+            public boolean onTouch(View view, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        down = true;
+                        v.setScaleX(1f);
+                        v.setScaleY(1f);
+                        v.animate().scaleX(.96f).scaleY(.96f)
+                                .setDuration(Motion.FAST)
+                                .setInterpolator(Motion.EASE_OUT)
+                                .start();
+                        v.removeCallbacks(safe);
+                        v.postDelayed(safe, 600);
+                        break;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        down = false;
+                        v.removeCallbacks(safe);
+                        bounceBack(v);
+                        break;
+                    default:
+                        break;
+                }
+                return false;   // 不消费事件，点击照常
+            }
+        });
+    }
+
+    /** 松手回弹：从 96% 弹簧回到 100%（带一点点过冲，手感更"活"）。 */
+    private static void bounceBack(final View v) {
+        v.animate().cancel();
+        Motion.spring(.96f, 1f, 2.2f, Motion.enabled(v.getContext()),
+                new Motion.OnSpring() {
+                    @Override
+                    public void onValue(float value) {
+                        v.setScaleX(value);
+                        v.setScaleY(value);
+                    }
+
+                    @Override
+                    public void onEnd(float value) {
+                        v.setScaleX(1f);
+                        v.setScaleY(1f);
+                    }
+                });
     }
 
     /** 竖向页面容器（ScrollView 里的 LinearLayout）。 */
@@ -177,6 +257,7 @@ public final class Ui {
         t.setMinWidth(dp(c, 62));
         t.setMinHeight(dp(c, 36));   // 选中加粗后高度不跳变
         setCorner(t, selected ? ACCENT : CARD_ALT, dp(c, 14));
+        pressFeedback(t);
         return t;
     }
 
@@ -246,7 +327,7 @@ public final class Ui {
         TextView name = title(c, label);
         head.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        final TextView val = text(c, String.valueOf(value), 14, ACCENT, true);
+        final TextView val = num(c, String.valueOf(value), 14, ACCENT, true);
         head.addView(val);
         card.addView(head);
 
@@ -300,6 +381,7 @@ public final class Ui {
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(c, 12), dp(c, 15), dp(c, 12), dp(c, 15));
         setCorner(t, primary ? ACCENT : CARD_ALT, dp(c, 22));   // iOS 胶囊按钮
+        pressFeedback(t);
         return t;
     }
 
@@ -309,6 +391,7 @@ public final class Ui {
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(c, 8), dp(c, 11), dp(c, 8), dp(c, 11));
         setCorner(t, primary ? ACCENT : CARD_ALT, dp(c, 16));
+        pressFeedback(t);
         return t;
     }
 

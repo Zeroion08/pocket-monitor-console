@@ -78,6 +78,21 @@ public class CirclePad extends View {
         line.setColor(Ui.LINE);
         canvas.drawCircle(cx, cy, outerR, line);
 
+        // 36 格刻度环（每 10°）：旋转时指针附近那格点亮，做出机械旋钮的刻度感
+        float tickW = Ui.dp(getContext(), 2);
+        line.setStrokeWidth(Math.max(1, Ui.dp(getContext(), 1)));
+        for (int i = 0; i < 36; i++) {
+            double a = Math.toRadians(-90 + i * 10);
+            boolean hot = rotating && Math.abs(angleDelta((float) a, currentAngle)) < Math.toRadians(6);
+            line.setColor(hot ? Ui.ACCENT : Ui.LINE);
+            float r1 = outerR * (hot ? 0.90f : 0.95f);
+            float r2 = outerR * 0.985f;
+            canvas.drawLine(
+                    cx + r1 * (float) Math.cos(a), cy + r1 * (float) Math.sin(a),
+                    cx + r2 * (float) Math.cos(a), cy + r2 * (float) Math.sin(a), line);
+        }
+        line.setStrokeWidth(tickW);
+
         // 四个扇区
         RectF big = new RectF(cx - outerR, cy - outerR, cx + outerR, cy + outerR);
         RectF small = new RectF(cx - innerR, cy - innerR, cx + innerR, cy + innerR);
@@ -192,6 +207,14 @@ public class CirclePad extends View {
             default:
                 return true;
         }
+    }
+
+    /** 两个弧度之间的最短夹角（-π..π）。 */
+    private static float angleDelta(float a, float b) {
+        float d = a - b;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d < -Math.PI) d += 2 * Math.PI;
+        return d;
     }
 
     private int zoneAt(float dx, float dy) {

@@ -1079,7 +1079,7 @@ public class MainActivity extends Activity {
 
         LinearLayout ver = Ui.card(this);
         ver.addView(Ui.title(this, "版本"));
-        ver.addView(Ui.hint(this, "Pocket Monitor Console 2.23 · 浅深双主题 · HDR/SDR 自动识别"),
+        ver.addView(Ui.hint(this, "Pocket Monitor Console 2.24 · 浅深双主题 · HDR/SDR 自动识别"),
                 withTop(Ui.dp(this, 6)));
         pg.addView(ver, Ui.cardLp(this));
     }
