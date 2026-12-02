@@ -6,9 +6,10 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 
 /**
- * 线性马达触感反馈：按键轻触（tap）为主。
+ * 触感反馈。v2.25 起整体加强：振幅接近满格、时长加长、关键动作改成双脉冲，
+ * 在真机线性马达上从"几乎感觉不到"变成"清楚的段落感"。
  *
- * 安全约定：所有方法 try/catch 兜底（振动失败绝不影响控制台本体）；
+ * <p>安全约定：所有方法 try/catch 兜底（振动失败绝不影响控制台本体）；
  * 新 API 调用隔离在独立内部类（避免任何机型类验证问题）。
  */
 public final class Haptics {
@@ -35,38 +36,64 @@ public final class Haptics {
         }
     }
 
-    /** 普通按键：轻触回弹感。 */
+    /**
+     * 普通按键：短促两下的"哒-哒"，比单次短振更明确。
+     * 原来是 130 振幅 14ms（几乎感觉不到）。
+     */
     public static void tap() {
-        buzz(130, 14);
+        if (Build.VERSION.SDK_INT >= 26) {
+            pattern(new long[]{0, 22, 26, 16}, new int[]{0, 255, 0, 190});
+        } else {
+            buzz(48);
+        }
     }
 
-    /** 齿轮刻度：极轻短振（圆盘转圈每格）。 */
+    /** 齿轮刻度：单下短振，但振幅提到 200（每格都清楚，仍不吵）。 */
     public static void tick() {
-        buzz(60, 8);
+        if (Build.VERSION.SDK_INT >= 26) {
+            pattern(new long[]{0, 14}, new int[]{0, 200});
+        } else {
+            buzz(18);
+        }
     }
 
-    /** 确认键：稍强一击。 */
+    /** 确认键：明显的一击（满振幅 35ms + 尾振）。 */
     public static void confirm() {
-        buzz(210, 18);
+        if (Build.VERSION.SDK_INT >= 26) {
+            pattern(new long[]{0, 35, 45, 22}, new int[]{0, 255, 0, 220});
+        } else {
+            buzz(70);
+        }
     }
 
-    private static void buzz(int amplitude, long ms) {
+    /** 删除 / 危险操作：更重的双击，用来区分于普通确认。 */
+    public static void heavy() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            pattern(new long[]{0, 55, 40, 55}, new int[]{0, 255, 0, 255});
+        } else {
+            buzz(120);
+        }
+    }
+
+    private static void pattern(long[] timings, int[] amplitudes) {
         try {
             Vibrator v = vibrator;
             if (v == null || !v.hasVibrator()) return;
-            if (Build.VERSION.SDK_INT >= 26) {
-                Api26.vibrate(v, ms, amplitude);
-            } else {
-                v.vibrate(ms);
-            }
+            v.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1));
         } catch (Throwable ignored) {
         }
     }
 
-    /** API 26+ 细振幅（线性马达层级感的关键）。 */
-    private static class Api26 {
-        static void vibrate(Vibrator v, long ms, int amplitude) {
-            v.vibrate(VibrationEffect.createOneShot(ms, amplitude));
+    private static void buzz(long ms) {
+        try {
+            Vibrator v = vibrator;
+            if (v == null || !v.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                v.vibrate(VibrationEffect.createOneShot(ms, 255));
+            } else {
+                v.vibrate(ms);
+            }
+        } catch (Throwable ignored) {
         }
     }
 

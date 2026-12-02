@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private TextView statusDot, statusText, modelText, subText, headerTitle;
     private EditText ipEdit;
     private TextView connectBtn;
-    private Switch lightSwitch;
+    private IosSwitch lightSwitch;
     private LinearLayout modeRow;
     private TextView modeHintText;
     private TextView signalBadge;
@@ -180,6 +180,10 @@ public class MainActivity extends Activity {
         root.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
+        View navSep = new View(this);
+        navSep.setBackgroundColor(Ui.LINE);
+        root.addView(navSep, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(this, 1))));
         root.addView(buildNav(), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -189,6 +193,7 @@ public class MainActivity extends Activity {
         buildRemote();
         buildSource();
         buildSettings();
+        Ui.restoreThemeAccent();
 
         // recreate（主题切换）后回到原页面；冷启动进入用户设置的默认启动页
         if (savedInstanceState != null) {
@@ -306,7 +311,7 @@ public class MainActivity extends Activity {
             IconView icon = new IconView(this, iconKinds[i]);
             icon.setTint(i == 0 ? Ui.ACCENT : Ui.SUB);
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
-                    Ui.dp(this, 24), Ui.dp(this, 24));
+                    Ui.dp(this, 25), Ui.dp(this, 25));
             ilp.gravity = Gravity.CENTER_HORIZONTAL;
             ilp.bottomMargin = Ui.dp(this, 5);
             item.addView(icon, ilp);
@@ -338,18 +343,42 @@ public class MainActivity extends Activity {
         currentTab = idx;
         for (int i = 0; i < 6; i++) {
             pageViews[i].setVisibility(i == idx ? View.VISIBLE : View.GONE);
-            tabs[i].setTextColor(i == idx ? Ui.ACCENT : Ui.SUB);
+            // 每个标签用自己页面的色相点亮，不再是全站一种颜色
+            int hue = Ui.pageHue(i);
+            tabs[i].setTextColor(i == idx ? hue : Ui.SUB);
             tabs[i].setTypeface(i == idx ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             IconView icon = tabIcons[i];
             if (icon != null) {
-                icon.setTint(i == idx ? Ui.ACCENT : Ui.SUB);
+                icon.setTint(i == idx ? hue : Ui.SUB);
             }
+        }
+        // 切页：整页淡入上浮 + 子卡片错峰入场
+        Ui.enterPage(pages[idx], pageViews[idx]);
+        // 选中的图标弹簧弹一下（按下手感）
+        final IconView cur = tabIcons[idx];
+        if (cur != null) {
+            cur.setScaleX(0.82f);
+            cur.setScaleY(0.82f);
+            Motion.spring(0.82f, 1f, 2.4f, Motion.enabled(this), new Motion.OnSpring() {
+                @Override
+                public void onValue(float value) {
+                    cur.setScaleX(value);
+                    cur.setScaleY(value);
+                }
+
+                @Override
+                public void onEnd(float value) {
+                    cur.setScaleX(1f);
+                    cur.setScaleY(1f);
+                }
+            });
         }
     }
 
     // ---------------------------------------------------------------- 页面 0：主控台
 
     private void buildHome() {
+        Ui.usePageHue(0);
         LinearLayout pg = pages[0];
         pg.addView(Ui.largeTitle(this, "主控台"));
 
@@ -405,7 +434,7 @@ public class MainActivity extends Activity {
         TextView swLabel = Ui.text(this, "自动感光", 14, Ui.TEXT, false);
         swRow.addView(swLabel, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        lightSwitch = new Switch(this);
+        lightSwitch = new IosSwitch(this);
         lightSwitch.setThumbTintList(
                 android.content.res.ColorStateList.valueOf(Ui.SWITCH_ON));
         lightSwitch.setTrackTintList(
@@ -537,6 +566,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- 页面 1：画面
 
     private void buildPicture() {
+        Ui.usePageHue(1);
         LinearLayout pg = pages[1];
         pg.addView(Ui.largeTitle(this, "画面"));
 
@@ -589,6 +619,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- 页面 2：游戏
 
     private void buildGame() {
+        Ui.usePageHue(2);
         LinearLayout pg = pages[2];
         pg.addView(Ui.largeTitle(this, "游戏"));
 
@@ -674,7 +705,7 @@ public class MainActivity extends Activity {
         fsMemCard.addView(Ui.title(this, "FreeSync 模式记忆"));
         fsMemCard.addView(Ui.hint(this, "开启后：关 FreeSync 时自动切回之前的画面模式"),
                 withTop(Ui.dp(this, 4)));
-        Switch fsMemSwitch = new Switch(this);
+        IosSwitch fsMemSwitch = new IosSwitch(this);
         fsMemSwitch.setChecked(AppState.isFreeSyncMemoryEnabled());
         fsMemSwitch.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.SWITCH_ON));
         fsMemSwitch.setTrackTintList(android.content.res.ColorStateList.valueOf(Ui.SWITCH_TRACK));
@@ -731,6 +762,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- 页面 3：遥控器
 
     private void buildRemote() {
+        Ui.usePageHue(3);
         LinearLayout pg = pages[3];
         TextView pageTitle = Ui.text(this, "遥控", 22, Ui.TEXT, true);
         pageTitle.setPadding(Ui.dp(this, 2), Ui.dp(this, 8),
@@ -878,6 +910,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- 页面 4：信号源
 
     private void buildSource() {
+        Ui.usePageHue(4);
         LinearLayout pg = pages[4];
         pg.addView(Ui.largeTitle(this, "信号源"));
         LinearLayout card = Ui.card(this);
@@ -917,6 +950,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- 页面 5：设置
 
     private void buildSettings() {
+        Ui.usePageHue(5);
         LinearLayout pg = pages[5];
         pg.addView(Ui.largeTitle(this, "设置"));
 
@@ -984,7 +1018,7 @@ public class MainActivity extends Activity {
         themeRow.addView(Ui.text(this, "白色界面", 14, Ui.TEXT, false),
                 new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        final Switch themeSwitch = new Switch(this);
+        final IosSwitch themeSwitch = new IosSwitch(this);
         themeSwitch.setChecked(AppState.isLightTheme());
         themeSwitch.setThumbTintList(
                 android.content.res.ColorStateList.valueOf(Ui.SWITCH_ON));
@@ -1000,7 +1034,7 @@ public class MainActivity extends Activity {
         styleRow.addView(Ui.text(this, "iOS 风格", 14, Ui.TEXT, false),
                 new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        final Switch styleSwitch = new Switch(this);
+        final IosSwitch styleSwitch = new IosSwitch(this);
         styleSwitch.setChecked(AppState.isIosStyle());
         styleSwitch.setThumbTintList(
                 android.content.res.ColorStateList.valueOf(Ui.SWITCH_ON));
@@ -1079,7 +1113,7 @@ public class MainActivity extends Activity {
 
         LinearLayout ver = Ui.card(this);
         ver.addView(Ui.title(this, "版本"));
-        ver.addView(Ui.hint(this, "Pocket Monitor Console 2.24 · 浅深双主题 · HDR/SDR 自动识别"),
+        ver.addView(Ui.hint(this, "Pocket Monitor Console 2.25 · 浅深双主题 · HDR/SDR 自动识别"),
                 withTop(Ui.dp(this, 6)));
         pg.addView(ver, Ui.cardLp(this));
     }
@@ -1695,9 +1729,11 @@ public class MainActivity extends Activity {
     }
 
     private void setStatus(boolean on, String label) {
-        statusDot.setTextColor(on ? Ui.ACCENT : Ui.SUB);
+        statusDot.setTextColor(on ? Ui.GREEN : Ui.SUB);
         statusText.setText(label);
-        statusText.setTextColor(on ? Ui.ACCENT : Ui.SUB);
+        statusText.setTextColor(on ? Ui.GREEN : Ui.SUB);
+        // 连接中：状态点呼吸；断开即停
+        Ui.breathe(statusDot, on);
     }
 
     /** 同步首页「当前设备」卡片（设备名 + 连接地址）。 */

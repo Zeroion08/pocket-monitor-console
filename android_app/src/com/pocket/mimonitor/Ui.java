@@ -3,10 +3,17 @@ package com.pocket.mimonitor;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.animation.Animator;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.util.TypedValue;
+import java.util.WeakHashMap;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -31,6 +38,45 @@ public final class Ui {
     /** 开关绿色/橙色（thumb）与淡色轨道；随风格切换。 */
     public static int SWITCH_ON;
     public static int SWITCH_TRACK;
+    /** 主题自带的主色（applyTheme 决定），切页临时换色后用它还原。 */
+    public static int THEME_ACCENT;
+
+    /** 六个页面各自的主色相。 */
+    private static final int[] PAGE_HUES = {
+            0xFF3B82F6,   // 0 主控台 · 蓝
+            0xFF8B5CF6,   // 1 画面   · 紫
+            0xFFF43F5E,   // 2 游戏   · 玫红
+            0xFF14B8A6,   // 3 遥控   · 青
+            0xFF22C55E,   // 4 信号源 · 绿
+            0xFFF59E0B,   // 5 设置   · 琥珀
+    };
+
+    /** 取第 i 页的主色。 */
+    public static int pageHue(int i) {
+        return PAGE_HUES[((i % PAGE_HUES.length) + PAGE_HUES.length) % PAGE_HUES.length];
+    }
+
+    /** 把当前主色切成第 i 页（在构建该页 UI 之前调用）。 */
+    public static void usePageHue(int i) {
+        setAccent(pageHue(i));
+        CARD_TINT = 0;
+    }
+
+    /** 恢复主题主色（六页都构建完之后调用）。 */
+    public static void restoreThemeAccent() {
+        if (THEME_ACCENT != 0) setAccent(THEME_ACCENT);
+        CARD_TINT = 0;
+    }
+
+    /** 换主色：同时把按钮渐变第二色算出来。 */
+    public static void setAccent(int color) {
+        ACCENT = color;
+        ACCENT_2 = lighten(color, 0.16f);
+    }
+
+    /** 主色偏亮版本（按钮渐变用）。 */
+    public static int ACCENT_2;
+
     /** 语义色：红 / 绿 / 橙；随风格切换。 */
     public static int RED;
     public static int GREEN;
@@ -94,7 +140,43 @@ public final class Ui {
             GREEN = Color.parseColor("#20C46B");
             ORANGE = Color.parseColor("#D89614");
         }
+        THEME_ACCENT = ACCENT;
+        ACCENT_2 = lighten(ACCENT, 0.16f);
+        CARD_TINT = 0;
     }
+
+    // ---------------- 颜色小工具 ----------------
+
+    /** 在两色之间线性插值（t=0 取 a，t=1 取 b），忽略 alpha。 */
+    public static int blend(int a, int b, float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        int ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
+        int br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
+        return Color.rgb(
+                Math.round(ar + (br - ar) * t),
+                Math.round(ag + (bg - ag) * t),
+                Math.round(ab + (bb - ab) * t));
+    }
+
+    /** 往白色方向提亮（保持 alpha）。 */
+    public static int lighten(int c, float t) {
+        int rgb = blend(c, Color.WHITE, t);
+        return (c & 0xFF000000) | (rgb & 0x00FFFFFF);
+    }
+
+    /** 往黑色方向压暗（保持 alpha）。 */
+    public static int darken(int c, float t) {
+        int rgb = blend(c, Color.BLACK, t);
+        return (c & 0xFF000000) | (rgb & 0x00FFFFFF);
+    }
+
+    /** 加透明度。 */
+    public static int alpha(int c, float a) {
+        return (c & 0x00FFFFFF) | (Math.round(255 * Math.max(0f, Math.min(1f, a))) << 24);
+    }
+
+    /** 卡片渐变轮换计数（同页内交替两级浓度，制造节奏）。 */
+    private static int CARD_TINT;
 
     private Ui() {
     }
@@ -107,13 +189,12 @@ public final class Ui {
     public static LinearLayout card(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
+        // iOS Inset Grouped：纯色卡片、14dp 圆角、没有描边；靠背景色与留白分层
         GradientDrawable d = new GradientDrawable();
         d.setColor(CARD);
-        d.setCornerRadius(dp(c, 24));
-        // 1px 发丝描边：让面板有边界，是"仪器感"最便宜的一步
-        d.setStroke(Math.max(1, dp(c, 1)), LINE);
+        d.setCornerRadius(dp(c, 14));
         l.setBackground(d);
-        int p = dp(c, 16);
+        int p = dp(c, 14);
         l.setPadding(p, p, p, p);
         return l;
     }
@@ -133,8 +214,10 @@ public final class Ui {
 
     /** iOS Large Title：每页顶部大号粗标题。 */
     public static TextView largeTitle(Context c, String s) {
-        TextView t = text(c, s, 27, TEXT, true);
-        t.setPadding(dp(c, 2), dp(c, 10), dp(c, 2), dp(c, 4));
+        TextView t = text(c, s, 32, TEXT, true);
+        // iOS Large Title 的字距是收紧的，视觉上更"整"
+        t.setLetterSpacing(-0.02f);
+        t.setPadding(dp(c, 2), dp(c, 8), dp(c, 2), dp(c, 10));
         return t;
     }
 
@@ -223,15 +306,15 @@ public final class Ui {
     public static LinearLayout page(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        int p = dp(c, 14);
-        l.setPadding(p, dp(c, 6), p, dp(c, 20));
+        int p = dp(c, 16);
+        l.setPadding(p, dp(c, 6), p, dp(c, 24));
         return l;
     }
 
     public static LinearLayout.LayoutParams cardLp(Context c) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(c, 12);
+        lp.bottomMargin = dp(c, 10);
         return lp;
     }
 
@@ -256,24 +339,38 @@ public final class Ui {
         t.setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
         t.setMinWidth(dp(c, 62));
         t.setMinHeight(dp(c, 36));   // 选中加粗后高度不跳变
-        setCorner(t, selected ? ACCENT : CARD_ALT, dp(c, 14));
+        // iOS 分段控件：选中=主色实心白字，未选中=浅底灰字
+        setCorner(t, selected ? ACCENT : CARD_ALT, dp(c, 10));
+        t.setTextColor(selected ? Color.WHITE : SUB);
         pressFeedback(t);
         return t;
     }
 
     /** 一排胶囊；返回容器，调用方负责给每个 child 设点击监听。 */
+    /**
+     * iOS UISegmentedControl：一条圆角浅色轨道，选中的那一段是白色浮起块。
+     * 单行选项（如「标准 / 游戏 / 电影」）用它才有 iOS 味。
+     */
     public static LinearLayout chipRow(Context c, String[] labels, int selectedIndex) {
-        LinearLayout row = new LinearLayout(c);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout track = new LinearLayout(c);
+        track.setOrientation(LinearLayout.HORIZONTAL);
+        track.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = dp(c, 3);
+        track.setPadding(pad, pad, pad, pad);
+        setCorner(track, CARD_ALT, dp(c, 12));
         for (int i = 0; i < labels.length; i++) {
-            TextView chip = chip(c, labels[i], i == selectedIndex);
+            boolean on = i == selectedIndex;
+            TextView chip = chip(c, labels[i], false);
+            // 选中段：白底（暗色下是更亮的灰）+ 深色字，模拟 UISegmentedControl 的浮起块
+            setCorner(chip, on ? blend(CARD_ALT, CARD, 0.75f) : Color.TRANSPARENT, dp(c, 10));
+            chip.setTextColor(on ? TEXT : SUB);
+            chip.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-            lp.rightMargin = i == labels.length - 1 ? 0 : dp(c, 8);
-            row.addView(chip, lp);
+            lp.rightMargin = i == labels.length - 1 ? 0 : pad;
+            track.addView(chip, lp);
         }
-        return row;
+        return track;
     }
 
     /** 多行胶囊容器（每行 perRow 个，解决 5~6 个选项挤在一行的问题）。 */
@@ -327,7 +424,7 @@ public final class Ui {
         TextView name = title(c, label);
         head.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        final TextView val = num(c, String.valueOf(value), 14, ACCENT, true);
+        final TextView val = num(c, String.valueOf(value), 16, SUB, true);
         head.addView(val);
         card.addView(head);
 
@@ -345,7 +442,7 @@ public final class Ui {
         bar.setThumb(thumbD);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
         bar.setProgressBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(LINE));
+                android.content.res.ColorStateList.valueOf(alpha(LINE, 0.85f)));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
@@ -380,7 +477,16 @@ public final class Ui {
         TextView t = text(c, label, 15, primary ? Color.WHITE : TEXT, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(c, 12), dp(c, 15), dp(c, 12), dp(c, 15));
-        setCorner(t, primary ? ACCENT : CARD_ALT, dp(c, 22));   // iOS 胶囊按钮
+        if (primary) {
+            // iOS Filled Button：主色实心、14dp 圆角、白色文字
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(ACCENT);
+            g.setCornerRadius(dp(c, 14));
+            t.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(0x33FFFFFF), g, null));
+        } else {
+            ripple(t, CARD_ALT, dp(c, 14));
+        }
         pressFeedback(t);
         return t;
     }
@@ -390,7 +496,15 @@ public final class Ui {
         TextView t = text(c, label, 13, primary ? Color.WHITE : TEXT, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(c, 8), dp(c, 11), dp(c, 8), dp(c, 11));
-        setCorner(t, primary ? ACCENT : CARD_ALT, dp(c, 16));
+        if (primary) {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(ACCENT);
+            g.setCornerRadius(dp(c, 12));
+            t.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(0x33FFFFFF), g, null));
+        } else {
+            ripple(t, CARD_ALT, dp(c, 12));
+        }
         pressFeedback(t);
         return t;
     }
@@ -404,5 +518,105 @@ public final class Ui {
         lp.bottomMargin = dp(c, 12);
         v.setLayoutParams(lp);
         return v;
+    }
+
+    // ---------------- 涟漪 / 数值滚动 / 进场 / 呼吸 ----------------
+
+    /** 给一个已设好背景色的 View 套上同色相的涟漪（按下时彩色扩散）。 */
+    public static void ripple(final View v, int contentColor, int radiusPx) {
+        GradientDrawable content = new GradientDrawable();
+        content.setColor(contentColor);
+        content.setCornerRadius(radiusPx);
+        RippleDrawable rd = new RippleDrawable(
+                ColorStateList.valueOf(alpha(TEXT, 0.12f)), content, null);
+        v.setBackground(rd);
+    }
+
+    private static final WeakHashMap<TextView, ValueAnimator> ROLLS = new WeakHashMap<>();
+
+    /** 数值滚动到新值（220ms 强缓出），不是瞬变。 */
+    public static void rollTo(final TextView v, final int target) {
+        if (v == null) return;
+        ValueAnimator old = ROLLS.get(v);
+        if (old != null && old.isRunning()) old.cancel();
+        int from;
+        try {
+            from = Integer.parseInt(v.getText().toString().replaceAll("[^0-9-]", ""));
+        } catch (Exception e) {
+            from = target;
+        }
+        if (from == target) {
+            v.setText(String.valueOf(target));
+            return;
+        }
+        ValueAnimator a = ValueAnimator.ofInt(from, target);
+        a.setDuration(Motion.FAST + 20);
+        a.setInterpolator(Motion.EASE_OUT);
+        a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator anim) {
+                v.setText(String.valueOf(anim.getAnimatedValue()));
+            }
+        });
+        ROLLS.put(v, a);
+        a.start();
+    }
+
+    /** 切页入场：整页淡入上浮 + 子元素错峰（最多 12 个，避免长尾）。 */
+    public static void enterPage(final ViewGroup page, View root) {
+        if (root != null) {
+            root.animate().cancel();
+            root.setAlpha(0f);
+            root.setTranslationY(dp(root.getContext(), 14));
+            root.animate().alpha(1f).translationY(0f)
+                    .setDuration(240).setInterpolator(Motion.EASE_OUT).start();
+        }
+        if (page == null) return;
+        int n = Math.min(page.getChildCount(), 12);
+        float d = dp(page.getContext(), 10);
+        for (int i = 0; i < n; i++) {
+            View ch = page.getChildAt(i);
+            if (ch == null) continue;
+            ch.animate().cancel();
+            ch.setAlpha(0f);
+            ch.setTranslationY(d);
+            ch.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(24L * i)
+                    .setDuration(260)
+                    .setInterpolator(Motion.EASE_OUT)
+                    .start();
+        }
+    }
+
+    private static final WeakHashMap<View, Animator> BREATHS = new WeakHashMap<>();
+
+    /** 状态点呼吸：on=true 时循环放大/淡出，false 时停止并复位。 */
+    public static void breathe(View v, boolean on) {
+        if (v == null) return;
+        Animator old = BREATHS.remove(v);
+        if (old != null) old.cancel();
+        if (!on || !Motion.enabled(v.getContext())) {
+            v.setScaleX(1f);
+            v.setScaleY(1f);
+            v.setAlpha(1f);
+            return;
+        }
+        final ObjectAnimator sx = ObjectAnimator.ofFloat(v, "scaleX", 1f, 1.22f);
+        final ObjectAnimator sy = ObjectAnimator.ofFloat(v, "scaleY", 1f, 1.22f);
+        final ObjectAnimator al = ObjectAnimator.ofFloat(v, "alpha", 1f, 0.55f);
+        AnimatorSet set = new AnimatorSet();
+        set.playTogether(sx, sy, al);
+        set.setDuration(1200);
+        set.setStartDelay(0);
+        set.setInterpolator(Motion.EASE_STANDARD);
+        // 用 repeatCount 实现"呼吸"：通过 ValueAnimator 的重复模式
+        sx.setRepeatCount(ObjectAnimator.INFINITE);
+        sx.setRepeatMode(ObjectAnimator.REVERSE);
+        sy.setRepeatCount(ObjectAnimator.INFINITE);
+        sy.setRepeatMode(ObjectAnimator.REVERSE);
+        al.setRepeatCount(ObjectAnimator.INFINITE);
+        al.setRepeatMode(ObjectAnimator.REVERSE);
+        BREATHS.put(v, set);
+        set.start();
     }
 }

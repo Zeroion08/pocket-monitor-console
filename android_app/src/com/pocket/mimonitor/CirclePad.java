@@ -45,10 +45,13 @@ public class CirclePad extends View {
     private float startX, startY;
     private long downTime, lastEmit;
     private final int touchSlop;
+    /** 构建时所在页面的主色（之后全局主色会被还原，所以这里要记住）。 */
+    private final int hue;
 
     public CirclePad(Context c) {
         super(c);
         touchSlop = ViewConfiguration.get(c).getScaledTouchSlop();
+        hue = Ui.ACCENT;
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(Ui.dp(c, 2));
         text.setTextAlign(Paint.Align.CENTER);
@@ -84,7 +87,7 @@ public class CirclePad extends View {
         for (int i = 0; i < 36; i++) {
             double a = Math.toRadians(-90 + i * 10);
             boolean hot = rotating && Math.abs(angleDelta((float) a, currentAngle)) < Math.toRadians(6);
-            line.setColor(hot ? Ui.ACCENT : Ui.LINE);
+            line.setColor(hot ? hue : Ui.LINE);
             float r1 = outerR * (hot ? 0.90f : 0.95f);
             float r2 = outerR * 0.985f;
             canvas.drawLine(
@@ -105,7 +108,7 @@ public class CirclePad extends View {
             p.arcTo(big, start, 90f);
             p.arcTo(small, start + 90f, -90f);
             p.close();
-            fill.setColor(pressedZone == i ? Ui.ACCENT : Ui.CARD_ALT);
+            fill.setColor(pressedZone == i ? hue : Ui.CARD_ALT);
             canvas.drawPath(p, fill);
             text.setColor(pressedZone == i ? Color.WHITE : Ui.TEXT);
             float mid = (float) Math.toRadians(start + 45f);
@@ -117,7 +120,7 @@ public class CirclePad extends View {
         }
 
         // 中心 OK
-        fill.setColor(pressedZone == 4 ? Ui.ACCENT : Ui.LINE);
+        fill.setColor(pressedZone == 4 ? hue : Ui.LINE);
         canvas.drawCircle(cx, cy, innerR, fill);
         text.setColor(pressedZone == 4 ? Color.WHITE : Ui.TEXT);
         text.setTextSize(Ui.dp(getContext(), 16));
@@ -126,7 +129,7 @@ public class CirclePad extends View {
 
         // 转动指示点
         if (rotating) {
-            fill.setColor(Ui.ACCENT);
+            fill.setColor(hue);
             float mr = (innerR + outerR) / 2f;
             canvas.drawCircle(
                     cx + mr * (float) Math.cos(currentAngle),
