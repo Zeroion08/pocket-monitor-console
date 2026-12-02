@@ -46,17 +46,17 @@ public class Backdrop extends View {
             return;
         }
 
-        // 暖色纵向渐变（上浅下稍深）
+        // 蓝白渐变：上浅蓝 -> 下接近纯白
         paint.setShader(new LinearGradient(0, 0, 0, h,
-                Ui.BG, Ui.darken(Ui.BG, 0.06f), Shader.TileMode.CLAMP));
+                Ui.blend(Ui.BG, 0xFF8fb4ef, 0.55f), 0xFFFBFDFF, Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
 
         float span = Math.max(w, h);
-        // 左上：主色柔光（暖橙）
-        blob(canvas, w * 0.16f, h * 0.10f, span * 0.55f, Ui.alpha(Ui.ACCENT, 0.22f));
-        // 右上：沙色
-        blob(canvas, w * 0.88f, h * 0.28f, span * 0.42f, Ui.alpha(0xFFE8C79A, 0.20f));
+        // 左上：蓝色柔光
+        blob(canvas, w * 0.16f, h * 0.10f, span * 0.55f, Ui.alpha(Ui.ACCENT, 0.20f));
+        // 右上：浅蓝
+        blob(canvas, w * 0.88f, h * 0.28f, span * 0.42f, Ui.alpha(0xFFBFD6FA, 0.22f));
         // 底部不再放白色色斑：它会正好压在底栏边缘，形成色差接缝
 
     }

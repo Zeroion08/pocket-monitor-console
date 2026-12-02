@@ -119,20 +119,20 @@ public final class Ui {
         STYLE_IOS = ios;
         if (ios) {
             if (light) {
-                // 暖奶油底 + 暖橙点缀（参考图的低对比磨砂风）
-                BG = Color.parseColor("#f6f1ea");
+                // 蓝白渐变：浅蓝底 + 白卡片 + 蓝色主色
+                BG = Color.parseColor("#eaf1fd");
                 CARD = Color.parseColor("#ffffff");
-                CARD_ALT = Color.parseColor("#efe9e1");
-                ACCENT = Color.parseColor("#d9744f");    // 暖橙
-                TEXT = Color.parseColor("#2b2a27");
-                SUB = Color.parseColor("#8b857c");
-                LINE = Color.parseColor("#e8e0d5");
-                NAV = Color.parseColor("#fbf8f4");
+                CARD_ALT = Color.parseColor("#e4ecfa");
+                ACCENT = Color.parseColor("#3f6fd8");    // 蓝
+                TEXT = Color.parseColor("#1e2633");
+                SUB = Color.parseColor("#77839a");
+                LINE = Color.parseColor("#dce5f4");
+                NAV = Color.parseColor("#f3f7ff");
             } else {
-                BG = Color.parseColor("#17161a");
-                CARD = Color.parseColor("#22212a");
-                CARD_ALT = Color.parseColor("#312f39");
-                ACCENT = Color.parseColor("#e08a63");    // 深色下的暖橙
+                BG = Color.parseColor("#12151c");
+                CARD = Color.parseColor("#1b202b");
+                CARD_ALT = Color.parseColor("#2a3140");
+                ACCENT = Color.parseColor("#7ea5e8");    // 深色下的亮蓝
                 TEXT = Color.parseColor("#e9e9ec");
                 SUB = Color.parseColor("#9a9aa4");
                 LINE = Color.parseColor("#2a2a33");
@@ -414,6 +414,12 @@ public final class Ui {
      */
     public static void paintChip(TextView t, boolean on) {
         if (t == null) return;
+        // 滑动胶囊容器：胶囊滑动由容器自己负责，这里只触发一次
+        Segmented box = segmentedOf(t);
+        if (box != null) {
+            if (on) box.selectChip(t);
+            return;
+        }
         Context c = t.getContext();
         boolean seg = "seg".equals(t.getTag());     // chipRow 里的分段控件
         if (seg) {
@@ -426,6 +432,16 @@ public final class Ui {
             t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             setCorner(t, on ? ACCENT : alpha(CARD_ALT, STYLE_IOS ? 0.66f : 1f), dp(c, 99));
         }
+    }
+
+    /** 向上找滑动胶囊容器（最多三层）。 */
+    private static Segmented segmentedOf(View v) {
+        android.view.ViewParent p = v == null ? null : v.getParent();
+        for (int i = 0; i < 3 && p != null; i++) {
+            if (p instanceof Segmented) return (Segmented) p;
+            p = p.getParent();
+        }
+        return null;
     }
 
     public static void setCorner(View v, int color, int radiusPx) {
@@ -461,67 +477,15 @@ public final class Ui {
      * 单行选项（如「标准 / 游戏 / 电影」）用它才有 iOS 味。
      */
     public static LinearLayout chipRow(Context c, String[] labels, int selectedIndex) {
-        LinearLayout track = new LinearLayout(c);
-        track.setOrientation(LinearLayout.HORIZONTAL);
-        track.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = dp(c, 3);
-        track.setPadding(pad, pad, pad, pad);
-        setCorner(track, alpha(CARD_ALT, STYLE_IOS ? 0.66f : 1f), dp(c, 99));
-        for (int i = 0; i < labels.length; i++) {
-            boolean on = i == selectedIndex;
-            TextView chip = chip(c, labels[i], false);
-            chip.setTag("seg");   // paintChip 据此走分段画法
-            // 选中段：白底（暗色下是更亮的灰）+ 深色字，模拟 UISegmentedControl 的浮起块
-            setCorner(chip, on ? alpha(blend(CARD_ALT, CARD, 0.75f), STYLE_IOS ? 0.96f : 1f) : Color.TRANSPARENT,
-                    dp(c, 99));
-            chip.setTextColor(on ? TEXT : SUB);
-            chip.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-            lp.rightMargin = i == labels.length - 1 ? 0 : pad;
-            track.addView(chip, lp);
-        }
-        return track;
+        // 滑动胶囊分段控件：点击后胶囊带惯性滑到目标格
+        return new Segmented(c, labels, selectedIndex, labels.length);
     }
 
     /** 多行胶囊容器（每行 perRow 个，解决 5~6 个选项挤在一行的问题）。 */
     public static LinearLayout chipGrid(Context c, String[] labels,
                                         int selectedIndex, int perRow) {
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout row = null;
-        for (int i = 0; i < labels.length; i++) {
-            if (i % perRow == 0) {
-                row = new LinearLayout(c);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
-                if (i > 0) rlp.topMargin = dp(c, 8);
-                box.addView(row, rlp);
-            }
-            TextView chip = chip(c, labels[i], i == selectedIndex);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-            // 边距只看列位置：最后一列（含占位）不带右边距，保证每行列宽一致
-            lp.rightMargin = (i % perRow == perRow - 1) ? 0 : dp(c, 8);
-            row.addView(chip, lp);
-        }
-        // 补齐最后一行的空位（占位与真实格子同边距，保证等宽不错位）
-        if (row != null) {
-            int filled = labels.length % perRow;
-            if (filled != 0) {
-                for (int k = filled; k < perRow; k++) {
-                    View spacer = new View(c);
-                    LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                            0, 1, 1);
-                    slp.rightMargin = (k == perRow - 1) ? 0 : dp(c, 8);
-                    row.addView(spacer, slp);
-                }
-            }
-        }
-        return box;
+        // 多行也走同一套滑动胶囊：选中态会在格子之间斜向滑动
+        return new Segmented(c, labels, selectedIndex, perRow);
     }
 
     /** 带标题与数值的滑杆卡片。 */
