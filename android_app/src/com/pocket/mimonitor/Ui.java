@@ -43,8 +43,8 @@ public final class Ui {
     /** 主题自带的主色（applyTheme 决定），切页临时换色后用它还原。 */
     public static int THEME_ACCENT;
 
-    /** 六个页面各自的主色（取自 core-freq-monitor 的低饱和色系）。 */
-    private static final int[] HUES_LIGHT = {
+    /** 清新界面：六个页面都是蓝色家族的不同明度。 */
+    private static final int[] HUES_IOS_LIGHT = {
             0xFF3F6FD8,   // 0 主控台 · 主蓝
             0xFF4C7BE0,   // 1 画面   · 亮一档
             0xFF3A64C8,   // 2 游戏   · 深一档
@@ -52,13 +52,30 @@ public final class Ui {
             0xFF567FC4,   // 4 信号源 · 中蓝
             0xFF5C6E8C,   // 5 设置   · 蓝灰
     };
-    private static final int[] HUES_DARK = {
+    private static final int[] HUES_IOS_DARK = {
             0xFF7EA5E8,   // 0 主控台
             0xFF8FB3F0,   // 1 画面
             0xFF6F98DC,   // 2 游戏
             0xFF87A6D8,   // 3 遥控
             0xFF9BB6E4,   // 4 信号源
             0xFFA8B3C8,   // 5 设置
+    };
+    /** 普通界面：回到低饱和配色（监控项目那套）。 */
+    private static final int[] HUES_CLASSIC_LIGHT = {
+            0xFF4A6FA5,   // 0 主控台 · 蓝
+            0xFF7A5A9E,   // 1 画面   · 紫
+            0xFFB57E42,   // 2 游戏   · 琥珀
+            0xFF4D7F4D,   // 3 遥控   · 绿
+            0xFF4D7F7F,   // 4 信号源 · 青
+            0xFF6E6E68,   // 5 设置   · 中性灰
+    };
+    private static final int[] HUES_CLASSIC_DARK = {
+            0xFF7EA5D8,
+            0xFF9D7CC4,
+            0xFFD8A066,
+            0xFF6FB06F,
+            0xFF6FB0B0,
+            0xFF9A9AA4,
     };
     /** 当前是否深色主题（决定用哪套色相）。 */
     private static boolean DARK;
@@ -72,7 +89,12 @@ public final class Ui {
 
     /** 取第 i 页的主色。 */
     public static int pageHue(int i) {
-        int[] hue = DARK ? HUES_DARK : HUES_LIGHT;
+        int[] hue;
+        if (STYLE_IOS) {
+            hue = DARK ? HUES_IOS_DARK : HUES_IOS_LIGHT;
+        } else {
+            hue = DARK ? HUES_CLASSIC_DARK : HUES_CLASSIC_LIGHT;
+        }
         return hue[((i % hue.length) + hue.length) % hue.length];
     }
 
@@ -93,10 +115,17 @@ public final class Ui {
     public static void setAccent(int color) {
         ACCENT = color;
         ACCENT_2 = lighten(color, 0.16f);
-        // 按钮统一走"蓝色相近色 + 更低明度"的色阶
-        BTN_PRIMARY = darken(color, 0.22f);            // 深一档
-        BTN_SECONDARY = blend(CARD, color, 0.22f);     // 淡蓝
-        BTN_TEXT = darken(color, 0.40f);               // 深蓝字
+        if (STYLE_IOS) {
+            // 清新界面：按钮走"蓝色相近色 + 更低明度"的色阶
+            BTN_PRIMARY = darken(color, 0.22f);
+            BTN_SECONDARY = blend(CARD, color, 0.22f);
+            BTN_TEXT = darken(color, 0.40f);
+        } else {
+            // 普通界面：回到旧样式 —— 主色实心 + 中性浅底 + 常规文字色
+            BTN_PRIMARY = color;
+            BTN_SECONDARY = CARD_ALT;
+            BTN_TEXT = TEXT;
+        }
     }
 
     /** 主色偏亮版本（按钮渐变用）。 */
@@ -154,34 +183,39 @@ public final class Ui {
             GREEN = Color.parseColor(light ? "#3f6fd8" : "#7ea5e8");   // 状态点也走蓝
             ORANGE = Color.parseColor(light ? "#3a64c8" : "#6f98dc");
         } else {
-            // 经典橙色工业风（保留原样，切换风格时用）
+            // 普通界面：低饱和配色（与 core-freq-monitor 一致）
             if (light) {
-                BG = Color.parseColor("#F2F3F5");
-                CARD = Color.parseColor("#FFFFFF");
-                CARD_ALT = Color.parseColor("#ECEEF1");
-                ACCENT = Color.parseColor("#F2622F");
-                TEXT = Color.parseColor("#1A1D21");
-                SUB = Color.parseColor("#6B7280");
-                LINE = Color.parseColor("#E2E4E8");
-                NAV = Color.parseColor("#FFFFFF");
+                BG = Color.parseColor("#f5f4ef");
+                CARD = Color.parseColor("#ffffff");
+                CARD_ALT = Color.parseColor("#ecebe5");
+                ACCENT = Color.parseColor("#4a6fa5");
+                TEXT = Color.parseColor("#1c1c1a");
+                SUB = Color.parseColor("#6e6e68");
+                LINE = Color.parseColor("#eae8e2");
+                NAV = Color.parseColor("#faf9f5");
+                SWITCH_ON = Color.parseColor("#4d7f4d");
+                SWITCH_TRACK = Color.parseColor("#524d7f4d");
+                RED = Color.parseColor("#c05a5a");
+                GREEN = Color.parseColor("#4d7f4d");
+                ORANGE = Color.parseColor("#b57e42");
             } else {
-                BG = Color.parseColor("#101216");
-                CARD = Color.parseColor("#1B1E24");
-                CARD_ALT = Color.parseColor("#242830");
-                ACCENT = Color.parseColor("#F2622F");
-                TEXT = Color.parseColor("#F3F4F6");
-                SUB = Color.parseColor("#8C929D");
-                LINE = Color.parseColor("#2C3038");
-                NAV = Color.parseColor("#16191E");
+                BG = Color.parseColor("#141418");
+                CARD = Color.parseColor("#1c1c22");
+                CARD_ALT = Color.parseColor("#31313b");
+                ACCENT = Color.parseColor("#7ea5d8");
+                TEXT = Color.parseColor("#e9e9ec");
+                SUB = Color.parseColor("#9a9aa4");
+                LINE = Color.parseColor("#2a2a33");
+                NAV = Color.parseColor("#1a1a20");
+                SWITCH_ON = Color.parseColor("#6fb06f");
+                SWITCH_TRACK = Color.parseColor("#526fb06f");
+                RED = Color.parseColor("#e07878");
+                GREEN = Color.parseColor("#6fb06f");
+                ORANGE = Color.parseColor("#d8a066");
             }
-            SWITCH_ON = Color.parseColor("#F2622F");
-            SWITCH_TRACK = Color.parseColor("#52F2622F");
-            RED = Color.parseColor("#FF6B5F");
-            GREEN = Color.parseColor("#20C46B");
-            ORANGE = Color.parseColor("#D89614");
         }
         THEME_ACCENT = ACCENT;
-        ACCENT_2 = lighten(ACCENT, 0.16f);
+        setAccent(ACCENT);   // 顺带算好按钮色（按当前风格分蓝色阶 / 旧样式）
         CARD_TINT = 0;
     }
 

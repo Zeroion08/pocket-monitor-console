@@ -1078,7 +1078,7 @@ public class MainActivity extends Activity {
         themeCard.addView(styleRow);
 
         themeCard.addView(Ui.hint(this,
-                "深色：暗底配色 · 清新界面：蓝白渐变底、半透明卡片、大圆角 / 关掉则是经典工业风"),
+                "深色：暗底配色 · 清新界面：蓝白渐变底、半透明卡片、大圆角 / 关掉则是普通界面（低饱和配色）"),
                 withTop(Ui.dp(this, 10)));
         themeSwitch.setOnCheckedChangeListener((b, on) -> {
             AppState.setLightTheme(on);
