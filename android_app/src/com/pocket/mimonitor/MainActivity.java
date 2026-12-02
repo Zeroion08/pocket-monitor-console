@@ -53,6 +53,10 @@ public class MainActivity extends Activity {
     private volatile boolean suppressMemory = false;
     private boolean suppress = false;
     private int currentTab = 0;
+    /** 上一次切页的时间，用来识别"连点"。 */
+    private long lastTabSwitchAt = 0L;
+    /** 第一次切页（启动）要播入场动画。 */
+    private boolean firstTabSwitch = true;
 
     // HDR/SDR 自动识别轮询（每 2.5s 轻量读 picture_mode，变化即自动切换设置）
     private final android.os.Handler pollHandler = new android.os.Handler(
@@ -376,6 +380,13 @@ public class MainActivity extends Activity {
     }
 
     private void switchTab(int idx) {
+        final boolean sameTab = idx == currentTab;
+        final long now = System.currentTimeMillis();
+        final boolean rapid = (now - lastTabSwitchAt) < 380L;   // 连点窗口
+        // 同一页重复点 / 连点 → 不播页面入场动画，只保留图标弹簧
+        final boolean animate = firstTabSwitch || (!sameTab && !rapid);
+        firstTabSwitch = false;
+        lastTabSwitchAt = now;
         currentTab = idx;
         for (int i = 0; i < 6; i++) {
             pageViews[i].setVisibility(i == idx ? View.VISIBLE : View.GONE);
@@ -388,8 +399,12 @@ public class MainActivity extends Activity {
                 icon.setTint(i == idx ? hue : Ui.SUB);
             }
         }
-        // 切页：整页淡入上浮 + 子卡片错峰入场
-        Ui.enterPage(pages[idx], pageViews[idx]);
+        // 切页动画：正常切换才播；连点/重复点直接归位，避免页面一直处于"刷新"状态
+        if (animate) {
+            Ui.enterPage(pages[idx], pageViews[idx]);
+        } else {
+            Ui.settlePage(pages[idx], pageViews[idx]);
+        }
         // 选中的图标弹簧弹一下（按下手感）
         final IconView cur = tabIcons[idx];
         if (cur != null) {

@@ -600,6 +600,40 @@ public final class Ui {
         bar.setThumb(thumb);
         bar.setThumbOffset(dp(c, 0));
         bar.setSplitTrack(false);
+        // 点击（不是拖动）滑杆：记录一下，松手时吸附到最近刻度
+        final int touchSlop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+        final boolean[] tapClick = new boolean[1];
+        bar.setOnTouchListener(new View.OnTouchListener() {
+            private float downX, downY;
+            private long downT;
+            private boolean moved;
+
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        downX = e.getX();
+                        downY = e.getY();
+                        downT = System.currentTimeMillis();
+                        moved = false;
+                        tapClick[0] = false;
+                        break;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (Math.abs(e.getX() - downX) > touchSlop
+                                || Math.abs(e.getY() - downY) > touchSlop) {
+                            moved = true;
+                        }
+                        break;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        tapClick[0] = !moved && (System.currentTimeMillis() - downT) < 320;
+                        break;
+                    default:
+                        break;
+                }
+                return false;   // 不消费，SeekBar 自己会把进度跳到点击位置
+            }
+        });
         if (STYLE_IOS) {
             // 磨砂模式：圆角粗条（10dp 高胶囊轨道 + 主色填充）
             int trackH = dp(c, 10);
@@ -698,20 +732,26 @@ public final class Ui {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                // 松手：只在 ±2 格内做极小校正，让常用档位正好落在整数上（不会看起来"跳"）
+                // 松手：
+                //   点击 → 吸附到最近刻度（±10% 内都算"点到附近了"）
+                //   拖动 → 只在 ±3 格内做极小校正
+                final boolean isTap = tapClick[0];
+                tapClick[0] = false;
                 int span = Math.max(1, max - min);
+                int window = isTap ? Math.max(1, Math.round(span * 0.10f)) : DETENT_SNAP;
                 int best = -1;
-                int bestDist = DETENT_SNAP + 1;
+                int bestDist = Integer.MAX_VALUE;
                 for (int pct : DETENT_PCT) {
                     int dv = Math.round(span * pct / 100f);
                     int d = Math.abs(s.getProgress() - dv);
-                    if (d <= DETENT_SNAP && d < bestDist) {
+                    if (d < bestDist) {
                         bestDist = d;
                         best = dv;
                     }
                 }
-                if (best >= 0 && s.getProgress() != best) {
+                if (best >= 0 && bestDist <= window && s.getProgress() != best) {
                     s.setProgress(best);
+                    Haptics.tick();   // 吸附到位"哒"一下
                 }
 
                 thumb.springTo(1f, -2.2f);
@@ -910,7 +950,24 @@ public final class Ui {
      * <p>用 scale 0.985→1 而不是 translationY：缩放始终 ≤1，不会越出父容器边界，
      * 因此父容器可以保持正常裁剪（内容不会窜到底栏上，也就不会闪）。
      */
+    /** 每个页面的动画代次：新一次切换/归位会作废旧动画，防连点时旧动画继续改透明度。 */
+    private static final WeakHashMap<ViewGroup, Integer> PAGE_GEN = new WeakHashMap<>();
+
+    private static int nextPageGen(ViewGroup page) {
+        Integer cur = PAGE_GEN.get(page);
+        int gen = (cur == null ? 0 : cur) + 1;
+        PAGE_GEN.put(page, gen);
+        return gen;
+    }
+
+    private static boolean pageGenOk(ViewGroup page, int gen) {
+        Integer cur = PAGE_GEN.get(page);
+        return cur != null && cur == gen;
+    }
+
     public static void enterPage(final ViewGroup page, View root) {
+        if (page == null) return;
+        final int gen = nextPageGen(page);
         if (root != null) {
             root.animate().cancel();
             root.setAlpha(0f);
@@ -919,7 +976,6 @@ public final class Ui {
             root.animate().alpha(1f).scaleX(1f).scaleY(1f)
                     .setDuration(240).setInterpolator(Motion.EASE_OUT).start();
         }
-        if (page == null) return;
         final boolean motion = Motion.enabled(page.getContext());
         int n = Math.min(page.getChildCount(), 12);
         for (int i = 0; i < n; i++) {
@@ -932,6 +988,7 @@ public final class Ui {
             ch.postDelayed(new Runnable() {
                 @Override
                 public void run() {
+                    if (!pageGenOk(page, gen)) return;   // 已被新的切换接管
                     if (!motion) {
                         ch.setScaleX(1f);
                         ch.setScaleY(1f);
@@ -942,6 +999,7 @@ public final class Ui {
                     Motion.spring(FROM_SCALE, 1f, -2.2f, true, new Motion.OnSpring() {
                         @Override
                         public void onValue(float value) {
+                            if (!pageGenOk(page, gen)) return;
                             float s = Math.max(0.96f, Math.min(1.08f, value));
                             ch.setScaleX(s);
                             ch.setScaleY(s);
@@ -951,6 +1009,7 @@ public final class Ui {
 
                         @Override
                         public void onEnd(float value) {
+                            if (!pageGenOk(page, gen)) return;
                             ch.setScaleX(1f);
                             ch.setScaleY(1f);
                             ch.setAlpha(1f);
@@ -958,6 +1017,30 @@ public final class Ui {
                     });
                 }
             }, 26L * i);
+        }
+    }
+
+    /**
+     * 跳过入场动画：立刻把页面归位（可见、无缩放、无半透明），并作废进行中的入场动画。
+     * 用于底栏连点——用户要的是"只放大缩小，不刷新页面"。
+     */
+    public static void settlePage(ViewGroup page, View root) {
+        if (page == null) return;
+        nextPageGen(page);   // 让旧动画失效
+        if (root != null) {
+            root.animate().cancel();
+            root.setAlpha(1f);
+            root.setScaleX(1f);
+            root.setScaleY(1f);
+        }
+        int n = page.getChildCount();
+        for (int i = 0; i < n; i++) {
+            View ch = page.getChildAt(i);
+            if (ch == null) continue;
+            ch.animate().cancel();
+            ch.setAlpha(1f);
+            ch.setScaleX(1f);
+            ch.setScaleY(1f);
         }
     }
 
