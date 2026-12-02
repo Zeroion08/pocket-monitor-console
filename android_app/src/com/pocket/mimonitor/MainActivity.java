@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -13,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -53,6 +56,8 @@ public class MainActivity extends Activity {
     private volatile boolean suppressMemory = false;
     private boolean suppress = false;
     private int currentTab = 0;
+    /** 主题切换用的过渡截图（跨 recreate 传递）。 */
+    private static Bitmap sThemeSnapshot;
     /** 上一次切页的时间，用来识别"连点"。 */
     private long lastTabSwitchAt = 0L;
     /** 第一次切页（启动）要播入场动画。 */
@@ -233,6 +238,12 @@ public class MainActivity extends Activity {
             switchTab(AppState.getStartupPage());
         }
 
+        // 主题切换后：把旧画面盖上来再淡出，形成渐变过渡
+        if (sThemeSnapshot != null) {
+            playThemeTransition(sThemeSnapshot);
+            sThemeSnapshot = null;
+        }
+
         // 默认地址已内置，打开即用；失败只在状态栏提示，不打断用户
         String saved = AppState.getIp();
         ipEdit.setText(saved);
@@ -243,6 +254,52 @@ public class MainActivity extends Activity {
             updateDeviceCard(AppState.getModel(), saved);
         } else {
             doConnect(saved, true);
+        }
+    }
+
+    /** 截取当前窗口画面（半分辨率，内存安全），用于主题切换过渡。 */
+    private Bitmap captureThemeSnapshot() {
+        try {
+            View decor = getWindow().getDecorView();
+            int w = decor.getWidth(), h = decor.getHeight();
+            if (w <= 0 || h <= 0) return null;
+            int sw = Math.max(1, w / 2), sh = Math.max(1, h / 2);
+            Bitmap bmp = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            c.scale(sw / (float) w, sh / (float) h);
+            decor.draw(c);
+            return bmp;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 把旧主题画面盖在最上层，用 420ms 缓出淡掉 → 渐变到新主题。 */
+    private void playThemeTransition(Bitmap bmp) {
+        if (bmp == null) return;
+        try {
+            final ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+            final ImageView cover = new ImageView(this);
+            cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cover.setImageBitmap(bmp);
+            cover.setAlpha(1f);
+            decor.addView(cover, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            cover.animate().alpha(0f)
+                    .setDuration(420)
+                    .setInterpolator(Motion.EASE_OUT)
+                    .withEndAction(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                decor.removeView(cover);
+                                bmp.recycle();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    })
+                    .start();
+        } catch (Throwable ignored) {
         }
     }
 
@@ -1097,10 +1154,12 @@ public class MainActivity extends Activity {
                 withTop(Ui.dp(this, 10)));
         themeSwitch.setOnCheckedChangeListener((b, on) -> {
             AppState.setLightTheme(on);
-            recreate();   // 重建 UI 以应用新调色板
+            sThemeSnapshot = captureThemeSnapshot();   // 先留下旧主题的画面
+            recreate();                                // 重建 UI 以应用新调色板
         });
         styleSwitch.setOnCheckedChangeListener((b, on) -> {
             AppState.setIosStyle(on);
+            sThemeSnapshot = captureThemeSnapshot();
             recreate();   // 重建 UI 以应用新材质与圆角
         });
         pg.addView(themeCard, Ui.cardLp(this));
