@@ -158,15 +158,20 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
+        root.setClipChildren(false);
         setContentView(root);
 
         root.addView(buildHeader(), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout body = new FrameLayout(this);
+        body.setClipChildren(false);
+        body.setClipToPadding(false);
         for (int i = 0; i < 6; i++) {
             ScrollView sv = new ScrollView(this);
             sv.setVerticalScrollBarEnabled(false);
+            sv.setClipChildren(false);
+            sv.setClipToPadding(false);
             pages[i] = Ui.page(this);
             sv.addView(pages[i], new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -357,13 +362,15 @@ public class MainActivity extends Activity {
         // 选中的图标弹簧弹一下（按下手感）
         final IconView cur = tabIcons[idx];
         if (cur != null) {
+            Ui.noClip(cur);
             cur.setScaleX(0.82f);
             cur.setScaleY(0.82f);
-            Motion.spring(0.82f, 1f, 2.4f, Motion.enabled(this), new Motion.OnSpring() {
+            Motion.spring(0.82f, 1f, 1.2f, Motion.enabled(this), new Motion.OnSpring() {
                 @Override
                 public void onValue(float value) {
-                    cur.setScaleX(value);
-                    cur.setScaleY(value);
+                    float v = Math.min(1f, value);   // 同样夹紧，避免越界被裁
+                    cur.setScaleX(v);
+                    cur.setScaleY(v);
                 }
 
                 @Override

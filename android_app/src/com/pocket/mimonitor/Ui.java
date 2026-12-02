@@ -196,6 +196,8 @@ public final class Ui {
         l.setBackground(d);
         int p = dp(c, 14);
         l.setPadding(p, p, p, p);
+        l.setClipChildren(false);
+        l.setClipToPadding(false);
         return l;
     }
 
@@ -243,6 +245,7 @@ public final class Ui {
      * 不会永久卡在缩小的状态。
      */
     public static void pressFeedback(final View v) {
+        noClip(v);   // 允许按下/回弹时画出边界，圆角不被父容器切平
         v.setOnTouchListener(new View.OnTouchListener() {
             private boolean down;
             private final Runnable safe = new Runnable() {
@@ -283,15 +286,22 @@ public final class Ui {
         });
     }
 
-    /** 松手回弹：从 96% 弹簧回到 100%（带一点点过冲，手感更"活"）。 */
+    /**
+     * 松手回弹：从 96% 弹回 100%。
+     *
+     * <p>注意：缩放在这里**夹到 ≤1.0**。弹簧解算本来会冲到 ~1.06，
+     * View 一旦超过自身布局尺寸，父容器就会裁掉边缘，圆角看起来被切平。
+     * 夹紧后回弹手感仍在（先缩后放），但绝不会越界。
+     */
     private static void bounceBack(final View v) {
         v.animate().cancel();
-        Motion.spring(.96f, 1f, 2.2f, Motion.enabled(v.getContext()),
+        Motion.spring(.96f, 1f, 1.2f, Motion.enabled(v.getContext()),
                 new Motion.OnSpring() {
                     @Override
                     public void onValue(float value) {
-                        v.setScaleX(value);
-                        v.setScaleY(value);
+                        float s = Math.min(1f, value);
+                        v.setScaleX(s);
+                        v.setScaleY(s);
                     }
 
                     @Override
@@ -308,6 +318,9 @@ public final class Ui {
         l.setOrientation(LinearLayout.VERTICAL);
         int p = dp(c, 16);
         l.setPadding(p, dp(c, 6), p, dp(c, 24));
+        // 入场时卡片会从下方 10dp 落到位，父容器不能裁剪，否则底边圆角被切
+        l.setClipChildren(false);
+        l.setClipToPadding(false);
         return l;
     }
 
@@ -521,6 +534,23 @@ public final class Ui {
     }
 
     // ---------------- 涟漪 / 数值滚动 / 进场 / 呼吸 ----------------
+
+    /**
+     * 沿父链关闭裁剪：让"放大/位移"这类动效可以画到自身布局之外。
+     * 不关的话，View 被 scale > 1 或 translation 越界时，圆角会被父容器切成直角。
+     */
+    public static void noClip(View v) {
+        if (v == null) return;
+        int depth = 0;
+        android.view.ViewParent p = v.getParent();
+        while (p != null && depth++ < 10) {
+            if (!(p instanceof ViewGroup)) break;
+            ViewGroup g = (ViewGroup) p;
+            g.setClipChildren(false);
+            g.setClipToPadding(false);
+            p = g.getParent();
+        }
+    }
 
     /** 给一个已设好背景色的 View 套上同色相的涟漪（按下时彩色扩散）。 */
     public static void ripple(final View v, int contentColor, int radiusPx) {

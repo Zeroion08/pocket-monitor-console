@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 # 手工构建 APK：aapt2 -> javac -> d8 -> zipalign -> apksigner（不使用 Gradle）
 #
 # 换机器基本不用改代码，按下面几种方式提供工具链即可：
@@ -91,6 +91,13 @@ if [ -z "$KS_PASS" ]; then
     exit 1
 fi
 
+# ---- 防呆：带 BOM 的 .java 会让 javac 报「非法字符」，这里自动去掉 ----
+for f in $(find src -name '*.java'); do
+    if [ "$(head -c 3 "$f" | od -An -tx1 | tr -d ' \n')" = "efbbbf" ]; then
+        tail -c +4 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+        echo "  stripped BOM: $f"
+    fi
+done
 rm -rf build
 mkdir -p build/compiled build/gen build/classes build/dex
 
