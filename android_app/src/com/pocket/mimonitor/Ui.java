@@ -158,15 +158,15 @@ public final class Ui {
         STYLE_IOS = ios;
         if (ios) {
             if (light) {
-                // 蓝白渐变：浅蓝底 + 白卡片 + 蓝色主色
-                BG = Color.parseColor("#eaf1fd");
+                // 蓝白渐变：低饱和灰蓝底 + 白卡片 + 蓝色主色
+                BG = Color.parseColor("#e6ebf2");        // 灰蓝（降饱和/降明度）
                 CARD = Color.parseColor("#ffffff");
-                CARD_ALT = Color.parseColor("#e4ecfa");
+                CARD_ALT = Color.parseColor("#e0e7f1");
                 ACCENT = Color.parseColor("#3f6fd8");    // 蓝
                 TEXT = Color.parseColor("#1e2633");
                 SUB = Color.parseColor("#77839a");
-                LINE = Color.parseColor("#dce5f4");
-                NAV = Color.parseColor("#f3f7ff");
+                LINE = Color.parseColor("#d6dee9");
+                NAV = Color.parseColor("#eff3f9");
             } else {
                 BG = Color.parseColor("#12151c");
                 CARD = Color.parseColor("#1b202b");
