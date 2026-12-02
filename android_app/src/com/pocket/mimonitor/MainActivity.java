@@ -148,12 +148,12 @@ public class MainActivity extends Activity {
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Ui.BG));
         final boolean frosted = Ui.STYLE_IOS;
         if (frosted) {
-            // 磨砂模式：状态栏/导航栏透明，Backdrop 一直铺到屏幕最顶上（沉浸式）
+            // 磨砂模式：只让「状态栏」沉浸（Backdrop 铺到最顶上）；
+            // 导航栏保持实色 Ui.BG —— 这样最底下那条和底栏是同一块纯色，不会露出背景
             getWindow().setStatusBarColor(Color.TRANSPARENT);
-            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Ui.BG);
             int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
             if (AppState.isLightTheme()) {
                 flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
                         | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
@@ -172,20 +172,17 @@ public class MainActivity extends Activity {
 
         // 磨砂玻璃需要一层"后面的东西"：Backdrop 铺满屏幕，内容全部透明/半透明压在它上面
         FrameLayout screen = new FrameLayout(this);
-        screen.setClipChildren(false);
         screen.addView(new Backdrop(this), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.TRANSPARENT);
-        root.setClipChildren(false);
         screen.addView(root, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (frosted) {
-            // 背景铺满，但内容要让开状态栏与底部导航栏
-            root.setPadding(0, systemBarHeight("status_bar_height", 24), 0,
-                    systemBarHeight("navigation_bar_height", 48));
+            // 只让开状态栏高度（导航栏已经是不透明的系统栏，内容不会被压到）
+            root.setPadding(0, systemBarHeight("status_bar_height", 24), 0, 0);
         }
         setContentView(screen);
 
@@ -193,13 +190,12 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout body = new FrameLayout(this);
-        body.setClipChildren(false);
-        body.setClipToPadding(false);
+        // 保持默认裁剪：内容只能画在自己的区域内，不会窜到底栏/顶栏上
+        body.setClipChildren(true);
         for (int i = 0; i < 6; i++) {
             ScrollView sv = new ScrollView(this);
             sv.setVerticalScrollBarEnabled(false);
-            sv.setClipChildren(false);
-            sv.setClipToPadding(false);
+            sv.setClipChildren(true);
             pages[i] = Ui.page(this);
             sv.addView(pages[i], new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -213,16 +209,7 @@ public class MainActivity extends Activity {
         root.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        // 底栏上方用一段渐隐代替硬分割线：内容滚到底时柔和消失，不是被一条线切断
-        View navFade = new View(this);
-        int fadeH = Ui.dp(this, 18);
-        navFade.setBackground(new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Ui.alpha(Ui.BG, 0f), Ui.alpha(Ui.BG, 0.85f), Ui.BG}));
-        navFade.setClickable(false);
-        navFade.setFocusable(false);
-        root.addView(navFade, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, fadeH));
+        // 不加渐隐/阴影/分割线：底栏就是一块和背景同色的纯色，直接贴在内容下面
         root.addView(buildNav(), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -406,7 +393,6 @@ public class MainActivity extends Activity {
         // 选中的图标弹簧弹一下（按下手感）
         final IconView cur = tabIcons[idx];
         if (cur != null) {
-            Ui.noClip(cur);
             cur.setScaleX(0.82f);
             cur.setScaleY(0.82f);
             Motion.spring(0.82f, 1f, 1.2f, Motion.enabled(this), new Motion.OnSpring() {

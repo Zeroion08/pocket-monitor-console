@@ -318,7 +318,6 @@ public final class Ui {
      * 不会永久卡在缩小的状态。
      */
     public static void pressFeedback(final View v) {
-        noClip(v);   // 允许按下/回弹时画出边界，圆角不被父容器切平
         v.setOnTouchListener(new View.OnTouchListener() {
             private boolean down;
             private final Runnable safe = new Runnable() {
@@ -391,9 +390,6 @@ public final class Ui {
         l.setOrientation(LinearLayout.VERTICAL);
         int p = dp(c, 16);
         l.setPadding(p, dp(c, 6), p, dp(c, 24));
-        // 入场时卡片会从下方 10dp 落到位，父容器不能裁剪，否则底边圆角被切
-        l.setClipChildren(false);
-        l.setClipToPadding(false);
         return l;
     }
 
@@ -743,23 +739,6 @@ public final class Ui {
 
     // ---------------- 涟漪 / 数值滚动 / 进场 / 呼吸 ----------------
 
-    /**
-     * 沿父链关闭裁剪：让"放大/位移"这类动效可以画到自身布局之外。
-     * 不关的话，View 被 scale > 1 或 translation 越界时，圆角会被父容器切成直角。
-     */
-    public static void noClip(View v) {
-        if (v == null) return;
-        int depth = 0;
-        android.view.ViewParent p = v.getParent();
-        while (p != null && depth++ < 10) {
-            if (!(p instanceof ViewGroup)) break;
-            ViewGroup g = (ViewGroup) p;
-            g.setClipChildren(false);
-            g.setClipToPadding(false);
-            p = g.getParent();
-        }
-    }
-
     /** 给一个已设好背景色的 View 套上同色相的涟漪（按下时彩色扩散）。 */
     public static void ripple(final View v, int contentColor, int radiusPx) {
         GradientDrawable content = new GradientDrawable();
@@ -800,25 +779,29 @@ public final class Ui {
         a.start();
     }
 
-    /** 切页入场：整页淡入上浮 + 子元素错峰（最多 12 个，避免长尾）。 */
+    /**
+     * 切页入场：整页淡入 + 子元素错峰"浮起来"。
+     *
+     * <p>用 scale 0.985→1 而不是 translationY：缩放始终 ≤1，不会越出父容器边界，
+     * 因此父容器可以保持正常裁剪（内容不会窜到底栏上，也就不会闪）。
+     */
     public static void enterPage(final ViewGroup page, View root) {
         if (root != null) {
             root.animate().cancel();
             root.setAlpha(0f);
-            root.setTranslationY(dp(root.getContext(), 14));
-            root.animate().alpha(1f).translationY(0f)
-                    .setDuration(240).setInterpolator(Motion.EASE_OUT).start();
+            root.animate().alpha(1f)
+                    .setDuration(220).setInterpolator(Motion.EASE_OUT).start();
         }
         if (page == null) return;
         int n = Math.min(page.getChildCount(), 12);
-        float d = dp(page.getContext(), 10);
         for (int i = 0; i < n; i++) {
             View ch = page.getChildAt(i);
             if (ch == null) continue;
             ch.animate().cancel();
             ch.setAlpha(0f);
-            ch.setTranslationY(d);
-            ch.animate().alpha(1f).translationY(0f)
+            ch.setScaleX(0.985f);
+            ch.setScaleY(0.985f);
+            ch.animate().alpha(1f).scaleX(1f).scaleY(1f)
                     .setStartDelay(24L * i)
                     .setDuration(260)
                     .setInterpolator(Motion.EASE_OUT)

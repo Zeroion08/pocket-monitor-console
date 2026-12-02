@@ -57,8 +57,8 @@ public class Backdrop extends View {
         blob(canvas, w * 0.16f, h * 0.10f, span * 0.55f, Ui.alpha(Ui.ACCENT, 0.22f));
         // 右上：沙色
         blob(canvas, w * 0.88f, h * 0.28f, span * 0.42f, Ui.alpha(0xFFE8C79A, 0.20f));
-        // 底部：一层白，让下半部分更通透
-        blob(canvas, w * 0.55f, h * 0.98f, span * 0.60f, Ui.alpha(0xFFFFFFFF, 0.30f));
+        // 底部不再放白色色斑：它会正好压在底栏边缘，形成色差接缝
+
     }
 
     private void blob(Canvas canvas, float x, float y, float r, int color) {
