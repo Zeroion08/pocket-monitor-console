@@ -9,6 +9,8 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
@@ -58,7 +60,8 @@ public final class Ui {
 
     /** 把当前主色切成第 i 页（在构建该页 UI 之前调用）。 */
     public static void usePageHue(int i) {
-        setAccent(pageHue(i));
+        // 饱和度压到一半：纯色主色在大面积深色界面上会刺眼
+        setAccent(mute(pageHue(i), 0.5f));
         CARD_TINT = 0;
     }
 
@@ -178,6 +181,40 @@ public final class Ui {
     /** 卡片渐变轮换计数（同页内交替两级浓度，制造节奏）。 */
     private static int CARD_TINT;
 
+    /**
+     * 降低饱和度（保留色相与明度）。k=0 完全变灰，k=1 不变。
+     * 纯色主色在深色界面里会"扎眼"，乘 0.5 左右最舒服。
+     */
+    public static int mute(int color, float k) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(color, hsv);
+        hsv[1] = Math.max(0f, Math.min(1f, hsv[1] * k));
+        return Color.HSVToColor(Color.alpha(color), hsv);
+    }
+
+    /** 磨砂玻璃卡片背景：半透明底 + 顶部高光渐变 + 一圈浅色描边。 */
+    public static Drawable glassCard(Context c, int radiusPx) {
+        GradientDrawable base = new GradientDrawable();
+        base.setColor(alpha(CARD, 0.92f));
+        base.setCornerRadius(radiusPx);
+        base.setStroke(Math.max(1, dp(c, 1)), alpha(lighten(CARD, 0.55f), 0.45f));
+
+        GradientDrawable sheen = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{alpha(lighten(CARD, 0.55f), 0.30f), Color.TRANSPARENT, Color.TRANSPARENT});
+        sheen.setCornerRadius(radiusPx);
+
+        return new LayerDrawable(new Drawable[]{base, sheen});
+    }
+
+    /** 每页的同色相极淡色晕（磨砂玻璃需要"后面有点东西"才像玻璃）。 */
+    public static Drawable pageWash(Context c, int hue) {
+        int top = blend(BG, mute(hue, 0.5f), 0.09f);
+        GradientDrawable g = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, BG, BG});
+        return g;
+    }
+
     private Ui() {
     }
 
@@ -189,11 +226,8 @@ public final class Ui {
     public static LinearLayout card(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        // iOS Inset Grouped：纯色卡片、14dp 圆角、没有描边；靠背景色与留白分层
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(CARD);
-        d.setCornerRadius(dp(c, 14));
-        l.setBackground(d);
+        // 大圆角 + 磨砂玻璃（半透明底 + 顶部高光 + 浅色描边）
+        l.setBackground(glassCard(c, dp(c, 22)));
         int p = dp(c, 14);
         l.setPadding(p, p, p, p);
         l.setClipChildren(false);
@@ -352,8 +386,8 @@ public final class Ui {
         t.setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
         t.setMinWidth(dp(c, 62));
         t.setMinHeight(dp(c, 36));   // 选中加粗后高度不跳变
-        // iOS 分段控件：选中=主色实心白字，未选中=浅底灰字
-        setCorner(t, selected ? ACCENT : CARD_ALT, dp(c, 10));
+        // 真胶囊（半径给超大值即取高度一半）：大圆角、不要小方角
+        setCorner(t, selected ? ACCENT : alpha(CARD_ALT, 0.92f), dp(c, 99));
         t.setTextColor(selected ? Color.WHITE : SUB);
         pressFeedback(t);
         return t;
@@ -370,12 +404,12 @@ public final class Ui {
         track.setGravity(Gravity.CENTER_VERTICAL);
         int pad = dp(c, 3);
         track.setPadding(pad, pad, pad, pad);
-        setCorner(track, CARD_ALT, dp(c, 12));
+        setCorner(track, alpha(CARD_ALT, 0.92f), dp(c, 99));
         for (int i = 0; i < labels.length; i++) {
             boolean on = i == selectedIndex;
             TextView chip = chip(c, labels[i], false);
             // 选中段：白底（暗色下是更亮的灰）+ 深色字，模拟 UISegmentedControl 的浮起块
-            setCorner(chip, on ? blend(CARD_ALT, CARD, 0.75f) : Color.TRANSPARENT, dp(c, 10));
+            setCorner(chip, on ? alpha(blend(CARD_ALT, CARD, 0.75f), 0.96f) : Color.TRANSPARENT, dp(c, 99));
             chip.setTextColor(on ? TEXT : SUB);
             chip.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -494,11 +528,11 @@ public final class Ui {
             // iOS Filled Button：主色实心、14dp 圆角、白色文字
             GradientDrawable g = new GradientDrawable();
             g.setColor(ACCENT);
-            g.setCornerRadius(dp(c, 14));
+            g.setCornerRadius(dp(c, 22));      // 大圆角
             t.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), g, null));
         } else {
-            ripple(t, CARD_ALT, dp(c, 14));
+            ripple(t, alpha(CARD_ALT, 0.92f), dp(c, 22));
         }
         pressFeedback(t);
         return t;
@@ -512,11 +546,11 @@ public final class Ui {
         if (primary) {
             GradientDrawable g = new GradientDrawable();
             g.setColor(ACCENT);
-            g.setCornerRadius(dp(c, 12));
+            g.setCornerRadius(dp(c, 18));
             t.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), g, null));
         } else {
-            ripple(t, CARD_ALT, dp(c, 12));
+            ripple(t, alpha(CARD_ALT, 0.92f), dp(c, 18));
         }
         pressFeedback(t);
         return t;

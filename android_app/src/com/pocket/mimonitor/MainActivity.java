@@ -288,7 +288,7 @@ public class MainActivity extends Activity {
         badge.setGravity(Gravity.CENTER_VERTICAL);
         badge.setPadding(Ui.dp(this, 10), Ui.dp(this, 6),
                 Ui.dp(this, 10), Ui.dp(this, 6));
-        Ui.setCorner(badge, Ui.CARD_ALT, Ui.dp(this, 12));
+        Ui.setCorner(badge, Ui.alpha(Ui.CARD_ALT, 0.92f), Ui.dp(this, 99));
         statusDot = Ui.text(this, "●", 11, Ui.SUB, false);
         statusDot.setPadding(0, 0, Ui.dp(this, 6), 0);
         badge.addView(statusDot);
@@ -357,6 +357,8 @@ public class MainActivity extends Activity {
                 icon.setTint(i == idx ? hue : Ui.SUB);
             }
         }
+        // 每页一层极淡的同色相色晕：磨砂卡片压在上面才有"玻璃感"
+        pageViews[idx].setBackground(Ui.pageWash(this, Ui.pageHue(idx)));
         // 切页：整页淡入上浮 + 子卡片错峰入场
         Ui.enterPage(pages[idx], pageViews[idx]);
         // 选中的图标弹簧弹一下（按下手感）
