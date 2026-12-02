@@ -306,6 +306,18 @@ public class MainActivity extends Activity {
                         }
                     })
                     .start();
+            // 兜底：万一动画被打断（Activity 销毁等），1.2s 后强制移除，避免一直盖着
+            cover.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (cover.getParent() != null) {
+                        try {
+                            decor.removeView(cover);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+            }, 1200L);
         } catch (Throwable ignored) {
         }
     }
