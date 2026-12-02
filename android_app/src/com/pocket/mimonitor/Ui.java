@@ -185,14 +185,15 @@ public final class Ui {
         } else {
             // 普通界面：低饱和配色（与 core-freq-monitor 一致）
             if (light) {
-                BG = Color.parseColor("#f5f4ef");
+                // 中性冷灰白（不要奶白/暖米色）
+                BG = Color.parseColor("#f1f2f4");
                 CARD = Color.parseColor("#ffffff");
-                CARD_ALT = Color.parseColor("#ecebe5");
+                CARD_ALT = Color.parseColor("#eceef1");
                 ACCENT = Color.parseColor("#4a6fa5");
-                TEXT = Color.parseColor("#1c1c1a");
-                SUB = Color.parseColor("#6e6e68");
-                LINE = Color.parseColor("#eae8e2");
-                NAV = Color.parseColor("#faf9f5");
+                TEXT = Color.parseColor("#1a1b1e");
+                SUB = Color.parseColor("#6b7078");
+                LINE = Color.parseColor("#e6e7ea");
+                NAV = Color.parseColor("#ffffff");
                 SWITCH_ON = Color.parseColor("#4d7f4d");
                 SWITCH_TRACK = Color.parseColor("#524d7f4d");
                 RED = Color.parseColor("#c05a5a");
