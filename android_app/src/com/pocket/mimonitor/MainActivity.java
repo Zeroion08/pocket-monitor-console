@@ -146,13 +146,28 @@ public class MainActivity extends Activity {
         // 界面颜色模式必须在构建任何 UI 前应用
         Ui.applyTheme(AppState.isLightTheme(), AppState.isIosStyle());
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Ui.BG));
-        getWindow().setStatusBarColor(Ui.BG);
-        getWindow().setNavigationBarColor(Ui.BG);
-        if (AppState.isLightTheme()) {
-            // 白色主题下状态栏用深色图标
-            getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                            | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        final boolean frosted = Ui.STYLE_IOS;
+        if (frosted) {
+            // 磨砂模式：状态栏/导航栏透明，Backdrop 一直铺到屏幕最顶上（沉浸式）
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            if (AppState.isLightTheme()) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            getWindow().getDecorView().setSystemUiVisibility(flags);
+        } else {
+            getWindow().setStatusBarColor(Ui.BG);
+            getWindow().setNavigationBarColor(Ui.BG);
+            if (AppState.isLightTheme()) {
+                // 白色主题下状态栏用深色图标
+                getWindow().getDecorView().setSystemUiVisibility(
+                        View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            }
         }
 
         // 磨砂玻璃需要一层"后面的东西"：Backdrop 铺满屏幕，内容全部透明/半透明压在它上面
@@ -167,6 +182,11 @@ public class MainActivity extends Activity {
         root.setClipChildren(false);
         screen.addView(root, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (frosted) {
+            // 背景铺满，但内容要让开状态栏与底部导航栏
+            root.setPadding(0, systemBarHeight("status_bar_height", 24), 0,
+                    systemBarHeight("navigation_bar_height", 48));
+        }
         setContentView(screen);
 
         root.addView(buildHeader(), new LinearLayout.LayoutParams(
@@ -227,6 +247,15 @@ public class MainActivity extends Activity {
         } else {
             doConnect(saved, true);
         }
+    }
+
+    /** 读系统栏高度（状态栏 / 导航栏），取不到就用 dp 兜底。 */
+    private int systemBarHeight(String name, int fallbackDp) {
+        int id = getResources().getIdentifier(name, "dimen", "android");
+        if (id > 0) {
+            return getResources().getDimensionPixelSize(id);
+        }
+        return Ui.dp(this, fallbackDp);
     }
 
     /** recreate（如主题切换）后恢复当前所在页。 */

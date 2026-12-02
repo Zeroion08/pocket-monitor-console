@@ -521,18 +521,54 @@ public final class Ui {
         thumb.setBounds(0, 0, dp(c, 23), dp(c, 23));
         bar.setThumb(thumb);
         bar.setThumbOffset(dp(c, 0));
-        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
-        bar.setProgressBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(alpha(LINE, 0.85f)));
+        bar.setSplitTrack(false);
+        if (STYLE_IOS) {
+            // 磨砂模式：圆角粗条（10dp 高胶囊轨道 + 主色填充）
+            int trackH = dp(c, 10);
+            int radius = trackH / 2;
+            GradientDrawable trackD = new GradientDrawable();
+            trackD.setColor(alpha(LINE, 0.80f));
+            trackD.setCornerRadius(radius);
+            GradientDrawable progD = new GradientDrawable();
+            progD.setColor(ACCENT);
+            progD.setCornerRadius(radius);
+            android.graphics.drawable.ClipDrawable clip =
+                    new android.graphics.drawable.ClipDrawable(progD, Gravity.LEFT,
+                            android.graphics.drawable.ClipDrawable.HORIZONTAL);
+            LayerDrawable layers = new LayerDrawable(new Drawable[]{trackD, clip});
+            layers.setId(0, android.R.id.background);
+            layers.setId(1, android.R.id.progress);
+            layers.setLayerHeight(0, trackH);
+            layers.setLayerHeight(1, trackH);
+            layers.setLayerGravity(0, Gravity.CENTER_VERTICAL);
+            layers.setLayerGravity(1, Gravity.CENTER_VERTICAL);
+            bar.setProgressDrawable(layers);
+            bar.setMinimumHeight(dp(c, 32));
+        } else {
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            bar.setProgressBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(alpha(LINE, 0.85f)));
+        }
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             /** 上一次触发轻震的进度，用来做"每跨 5 格震一下"。 */
             private int lastTick = Integer.MIN_VALUE;
+            /** 惯性用的速度采样。 */
+            private int lastP = Integer.MIN_VALUE;
+            private long lastT = 0L;
+            private float velocity = 0f;   // 进度单位 / 秒
 
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
                 rollTo(val, p + min);
                 thumb.springTo(1.25f, 3.0f);      // 拖动中保持"捏起来"的状态
                 if (fromUser) {
+                    long now = System.currentTimeMillis();
+                    if (lastP != Integer.MIN_VALUE && now > lastT) {
+                        float inst = (p - lastP) * 1000f / (now - lastT);
+                        velocity = velocity * 0.6f + inst * 0.4f;   // 平滑一下
+                    }
+                    lastP = p;
+                    lastT = now;
                     if (lastTick == Integer.MIN_VALUE) {
                         lastTick = p;
                     } else if (Math.abs(p - lastTick) >= 5) {
@@ -546,6 +582,9 @@ public final class Ui {
             @Override
             public void onStartTrackingTouch(SeekBar s) {
                 lastTick = s.getProgress();
+                lastP = s.getProgress();
+                lastT = System.currentTimeMillis();
+                velocity = 0f;
                 thumb.springTo(1.25f, 4.0f);
                 Haptics.tap();
                 if (cb != null) cb.onStartTrackingTouch(s);
@@ -553,18 +592,76 @@ public final class Ui {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                // 松手：带回弹地收回常态（速度给负值 = 往回弹）
                 thumb.springTo(1f, -2.2f);
+
+                // 惯性：按最后的拖动速度甩出一点，再弹回来
+                int prog = s.getProgress();
+                int maxP = s.getMax();
+                float inertia = Math.max(-1f, Math.min(1f, velocity / 900f)) * dp(c, 16);
+                if (prog >= maxP) inertia = Math.max(inertia, dp(c, 14));       // 到头了
+                else if (prog <= 0) inertia = Math.min(inertia, -dp(c, 14));     // 到头了
+                if (Math.abs(inertia) > dp(c, 2)) bounceThumb(s, c, inertia);
+
                 if (cb != null) cb.onStopTrackingTouch(s);
             }
         });
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.leftMargin = -thumbPad;    // 抵消滑块留白，轨道与文字左右对齐
-        blp.rightMargin = -thumbPad;
+        blp.leftMargin = STYLE_IOS ? -thumbPad + dp(c, 2) : -thumbPad;   // 抵消滑块留白
+        blp.rightMargin = STYLE_IOS ? -thumbPad + dp(c, 2) : -thumbPad;
         card.addView(bar, blp);
         card.setTag(bar);
         return card;
+    }
+
+    /**
+     * 滑杆惯性回弹：先把拇指甩到 overshootPx（70ms 强缓出），再用弹簧收回原位。
+     * 视觉上就是"松手甩一下、到头了顶一下再弹回来"。
+     */
+    private static void bounceThumb(final SeekBar bar, Context c, final float overshootPx) {
+        if (!Motion.enabled(c)) {
+            bar.setThumbOffset(0);
+            return;
+        }
+        final int base = 0;
+        ValueAnimator out = ValueAnimator.ofFloat(0f, overshootPx);
+        out.setDuration(70);
+        out.setInterpolator(Motion.EASE_OUT);
+        out.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                bar.setThumbOffset(base + Math.round((Float) a.getAnimatedValue()));
+            }
+        });
+        out.addListener(new android.animation.Animator.AnimatorListener() {
+            @Override
+            public void onAnimationStart(android.animation.Animator a) {
+            }
+
+            @Override
+            public void onAnimationEnd(android.animation.Animator a) {
+                Motion.spring(overshootPx, 0f, -overshootPx * 4f, true, new Motion.OnSpring() {
+                    @Override
+                    public void onValue(float value) {
+                        bar.setThumbOffset(base + Math.round(value));
+                    }
+
+                    @Override
+                    public void onEnd(float value) {
+                        bar.setThumbOffset(base);
+                    }
+                });
+            }
+
+            @Override
+            public void onAnimationCancel(android.animation.Animator a) {
+            }
+
+            @Override
+            public void onAnimationRepeat(android.animation.Animator a) {
+            }
+        });
+        out.start();
     }
 
     public static SeekBar barOf(LinearLayout card) {
