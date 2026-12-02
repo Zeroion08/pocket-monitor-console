@@ -144,7 +144,8 @@ public class MainActivity extends Activity {
         AppState.init(this);
         Haptics.init(this);
         // 界面颜色模式必须在构建任何 UI 前应用
-        Ui.applyTheme(AppState.isLightTheme(), AppState.isIosStyle());
+        // 统一使用当前磨砂风格（经典橙已下线，避免开关「看不出效果」）
+        Ui.applyTheme(AppState.isLightTheme(), true);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Ui.BG));
         getWindow().setStatusBarColor(Ui.BG);
         getWindow().setNavigationBarColor(Ui.BG);
@@ -1023,7 +1024,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        // 界面外观：深/浅 + iOS 风格/经典橙
+        // 界面外观：深 / 浅
         LinearLayout themeCard = Ui.card(this);
         themeCard.addView(Ui.title(this, "界面外观"));
         LinearLayout themeRow = new LinearLayout(this);
@@ -1042,31 +1043,11 @@ public class MainActivity extends Activity {
         themeRow.addView(themeSwitch);
         themeCard.addView(themeRow);
 
-        LinearLayout styleRow = new LinearLayout(this);
-        styleRow.setOrientation(LinearLayout.HORIZONTAL);
-        styleRow.setGravity(Gravity.CENTER_VERTICAL);
-        styleRow.setLayoutParams(withTop(Ui.dp(this, 6)));
-        styleRow.addView(Ui.text(this, "iOS 风格", 14, Ui.TEXT, false),
-                new LinearLayout.LayoutParams(0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        final IosSwitch styleSwitch = new IosSwitch(this);
-        styleSwitch.setChecked(AppState.isIosStyle());
-        styleSwitch.setThumbTintList(
-                android.content.res.ColorStateList.valueOf(Ui.SWITCH_ON));
-        styleSwitch.setTrackTintList(
-                android.content.res.ColorStateList.valueOf(Ui.SWITCH_TRACK));
-        styleRow.addView(styleSwitch);
-        themeCard.addView(styleRow);
-
-        themeCard.addView(Ui.hint(this, "白色界面：浅色/深色配色 · iOS 风格：苹果风/经典橙色 · 切换后界面立即重建"),
+        themeCard.addView(Ui.hint(this, "浅色 / 深色配色，切换后界面立即重建"),
                 withTop(Ui.dp(this, 10)));
         themeSwitch.setOnCheckedChangeListener((b, on) -> {
             AppState.setLightTheme(on);
             recreate();   // 重建 UI 以应用新调色板
-        });
-        styleSwitch.setOnCheckedChangeListener((b, on) -> {
-            AppState.setIosStyle(on);
-            recreate();   // 重建 UI 以应用新风格
         });
         pg.addView(themeCard, Ui.cardLp(this));
 
