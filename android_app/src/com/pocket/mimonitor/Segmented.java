@@ -194,11 +194,26 @@ public class Segmented extends LinearLayout {
                     progress = 1f;
                 }
             }
-            // 所有分组都带"下层轨道框"：单行是胶囊，多行是整体圆角框
-            track.set(getPaddingLeft(), getPaddingTop(),
-                    getWidth() - getPaddingRight(), getHeight() - getPaddingBottom());
-            float rr = singleRow ? track.height() / 2f : Ui.dp(getContext(), 20);
-            canvas.drawRoundRect(track, rr, rr, trackPaint);
+            // 下层轨道框：
+            //   单行 → 整条胶囊；
+            //   多行 → 每一行各自一条胶囊（行之间断开），圆角 = 行高一半，
+            //          和选中胶囊的圆角完全一致，不会再"圆角不适配"。
+            if (singleRow) {
+                track.set(getPaddingLeft(), getPaddingTop(),
+                        getWidth() - getPaddingRight(), getHeight() - getPaddingBottom());
+                float rr = track.height() / 2f;
+                canvas.drawRoundRect(track, rr, rr, trackPaint);
+            } else {
+                for (int i = 0; i < getChildCount(); i++) {
+                    View row = getChildAt(i);
+                    if (row == null || row.getVisibility() != View.VISIBLE) continue;
+                    track.set(getPaddingLeft(), row.getTop(),
+                            getWidth() - getPaddingRight(), row.getBottom());
+                    if (track.isEmpty()) continue;
+                    float rr = track.height() / 2f;
+                    canvas.drawRoundRect(track, rr, rr, trackPaint);
+                }
+            }
             if (!pill.isEmpty()) {
                 float pr = pill.height() / 2f;
                 canvas.drawRoundRect(pill, pr, pr, pillPaint);
