@@ -251,8 +251,23 @@ public final class Ui {
 
     /** 滑杆刻度点（百分比）：经过时轻震，松手时小范围对齐，方便快速定位。 */
     private static final int[] DETENT_PCT = {20, 50, 75, 100};
-    /** 松手时允许对齐到刻度的最大偏差（格）。 */
-    private static final int DETENT_SNAP = 3;
+    /** 拖动松手时允许对齐到刻度的最大偏差（格）。 */
+    private static final int DETENT_SNAP = 4;
+    /**
+     * 百分比刻度 → SeekBar 的进度值。
+     *
+     * <p>按"显示值轴"算：detentValue = round(max * pct / 100)。
+     * 例如亮度 1~100：20% → 20（进度 19），50% → 50，100% → 100。
+     * 之前用 (max-min) 算，亮度 20% 会变成 21，就是跳值的原因。
+     */
+    private static int detentBar(int max, int min, int pct) {
+        int value = Math.round(max * pct / 100f);
+        int bar = value - min;
+        if (bar < 0) bar = 0;
+        if (bar > max - min) bar = max - min;
+        return bar;
+    }
+
     /** 切页入场时子元素的起始缩放（放大 → 收缩）。 */
     private static final float FROM_SCALE = 1.06f;
 
@@ -626,32 +641,18 @@ public final class Ui {
             private int lastP = Integer.MIN_VALUE;
             private long lastT = 0L;
             private float velocity = 0f;   // 进度单位 / 秒
-            /** 防止磁吸 setProgress 递归。 */
-            private boolean magnetizing = false;
 
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                // ---- 刻度点：经过轻震 + ±1 格强磁吸 ----
-                // 只修正 1 格：数值看起来仍然跟手，但会有明确的"咔"一下。
-                if (fromUser && !magnetizing) {
-                    int span = Math.max(1, max - min);
-                    if (lastP != Integer.MIN_VALUE && p != lastP) {
-                        int lo = Math.min(lastP, p), hi = Math.max(lastP, p);
-                        for (int pct : DETENT_PCT) {
-                            int dv = Math.round(span * pct / 100f);
-                            if (dv > lo && dv <= hi) {
-                                Haptics.tick();
-                                break;
-                            }
-                        }
-                    }
+                // ---- 刻度点：拖动过程中只做"经过轻震"，绝不改数值 ----
+                // （之前在这里 setProgress 做磁吸，会导致 19/21、49/51 来回跳）
+                if (fromUser && lastP != Integer.MIN_VALUE && p != lastP) {
+                    int lo = Math.min(lastP, p), hi = Math.max(lastP, p);
                     for (int pct : DETENT_PCT) {
-                        int dv = Math.round(span * pct / 100f);
-                        if (Math.abs(p - dv) == 1) {
-                            magnetizing = true;
-                            s.setProgress(dv);
-                            magnetizing = false;
-                            return;
+                        int dv = detentBar(max, min, pct);
+                        if (dv > lo && dv <= hi) {
+                            Haptics.tick();
+                            break;
                         }
                     }
                 }
@@ -690,9 +691,9 @@ public final class Ui {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                // 松手：
-                //   点击 → 吸附到最近刻度（±10% 内都算"点到附近了"）
-                //   拖动 → 只在 ±3 格内做极小校正
+                // 松手时一次性吸附（拖动/点击都不会在过程中改数值，所以不会来回跳）
+                //   点击 → 最近刻度在 ±10% 内就吸过去
+                //   拖动 → 最近刻度在 ±4 格内就吸过去
                 final boolean isTap = tapClick[0];
                 tapClick[0] = false;
                 int span = Math.max(1, max - min);
@@ -700,7 +701,7 @@ public final class Ui {
                 int best = -1;
                 int bestDist = Integer.MAX_VALUE;
                 for (int pct : DETENT_PCT) {
-                    int dv = Math.round(span * pct / 100f);
+                    int dv = detentBar(max, min, pct);
                     int d = Math.abs(s.getProgress() - dv);
                     if (d < bestDist) {
                         bestDist = d;
