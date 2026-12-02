@@ -213,10 +213,16 @@ public class MainActivity extends Activity {
         root.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        View navSep = new View(this);
-        navSep.setBackgroundColor(Ui.LINE);
-        root.addView(navSep, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(this, 1))));
+        // 底栏上方用一段渐隐代替硬分割线：内容滚到底时柔和消失，不是被一条线切断
+        View navFade = new View(this);
+        int fadeH = Ui.dp(this, 18);
+        navFade.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Ui.alpha(Ui.BG, 0f), Ui.alpha(Ui.BG, 0.85f), Ui.BG}));
+        navFade.setClickable(false);
+        navFade.setFocusable(false);
+        root.addView(navFade, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, fadeH));
         root.addView(buildNav(), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -338,7 +344,8 @@ public class MainActivity extends Activity {
     private View buildNav() {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackgroundColor(Ui.STYLE_IOS ? Ui.alpha(Ui.NAV, 0.82f) : Ui.NAV);
+        // 磨砂模式：底栏要真的挡住下面的内容（半透明会露出卡片边缘，很脏）
+        nav.setBackgroundColor(Ui.STYLE_IOS ? Ui.BG : Ui.NAV);
         nav.setPadding(Ui.dp(this, 6), Ui.dp(this, 8),
                 Ui.dp(this, 6), Ui.dp(this, 10));
         int[] iconKinds = {IconView.HOME, IconView.DISPLAY, IconView.GAME,

@@ -25,9 +25,9 @@ public class Backdrop extends View {
 
     public Backdrop(Context c) {
         super(c);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        // 只有"浅色 + 磨砂"才需要把色斑糊开；深色纯色底没必要挂模糊（还省电）
+        if (Ui.STYLE_IOS && !Ui.isDark() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
-                // 60px 大半径模糊：色斑糊成柔光，贴近参考图的磨砂底
                 setRenderEffect(RenderEffect.createBlurEffect(
                         60f, 60f, Shader.TileMode.CLAMP));
             } catch (Throwable ignored) {
@@ -40,8 +40,8 @@ public class Backdrop extends View {
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
 
-        // 经典工业风：不要磨砂底，整块纯色
-        if (!Ui.STYLE_IOS) {
+        // 经典工业风：纯色底；深色磨砂：也只要纯色，不加任何色斑
+        if (!Ui.STYLE_IOS || Ui.isDark()) {
             canvas.drawColor(Ui.BG);
             return;
         }

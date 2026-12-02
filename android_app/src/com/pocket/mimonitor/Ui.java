@@ -65,6 +65,11 @@ public final class Ui {
     /** 是否 iOS 磨砂风格（false = 经典橙色工业风）。决定圆角、透明度、背景。 */
     public static boolean STYLE_IOS = true;
 
+    /** 当前是否深色主题（给 Backdrop 等需要按主题走不同分支的地方用）。 */
+    public static boolean isDark() {
+        return DARK;
+    }
+
     /** 取第 i 页的主色。 */
     public static int pageHue(int i) {
         int[] hue = DARK ? HUES_DARK : HUES_LIGHT;
