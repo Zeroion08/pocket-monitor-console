@@ -20,12 +20,19 @@ public class SpringThumb extends Drawable {
     private final float ringWidth;
     /** 用户关掉动画时直接跳到目标，不做弹簧。 */
     private final boolean motionOn;
+    /** 构建时所在页面的主色（全局主色之后会被还原，所以这里要记住）。 */
+    private final int hue;
 
     private float scale = 1f;
     private Motion.Spring anim;
 
     public SpringThumb(float density, boolean motionOn) {
+        this(density, motionOn, Ui.ACCENT);
+    }
+
+    public SpringThumb(float density, boolean motionOn, int hue) {
         this.motionOn = motionOn;
+        this.hue = hue;
         ringWidth = Math.max(1f, density * 1.4f);
         corePaint.setColor(Color.WHITE);
         ringPaint.setStyle(Paint.Style.STROKE);
@@ -81,11 +88,11 @@ public class SpringThumb extends Drawable {
         float r = Math.min(b.width(), b.height()) / 2f * scale;
 
         // 按下时一圈很淡的主色光晕，"被捏起来"的感觉
-        haloPaint.setColor(Ui.alpha(Ui.ACCENT, 0.16f * (scale - 1f) / 0.25f));
+        haloPaint.setColor(Ui.alpha(hue, 0.16f * (scale - 1f) / 0.25f));
         canvas.drawCircle(cx, cy, r * 1.22f, haloPaint);
 
         canvas.drawCircle(cx, cy, r, corePaint);
-        ringPaint.setColor(Ui.alpha(Ui.ACCENT, 0.85f));
+        ringPaint.setColor(Ui.alpha(hue, 0.85f));
         canvas.drawCircle(cx, cy, r - ringWidth, ringPaint);
     }
 

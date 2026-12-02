@@ -573,7 +573,8 @@ public final class Ui {
         int thumbPad = dp(c, 14);
         bar.setPadding(thumbPad, dp(c, 12), thumbPad, dp(c, 2));
         // 拇指：白色大圆点 + 主色细环，按下放大 / 松手弹簧回弹
-        final SpringThumb thumb = new SpringThumb(c.getResources().getDisplayMetrics().density, Motion.enabled(c));
+        final SpringThumb thumb = new SpringThumb(c.getResources().getDisplayMetrics().density,
+                Motion.enabled(c), ACCENT);
         thumb.setBounds(0, 0, dp(c, 23), dp(c, 23));
         bar.setThumb(thumb);
         bar.setThumbOffset(dp(c, 0));
