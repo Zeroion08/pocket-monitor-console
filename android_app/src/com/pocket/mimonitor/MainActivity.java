@@ -144,8 +144,7 @@ public class MainActivity extends Activity {
         AppState.init(this);
         Haptics.init(this);
         // 界面颜色模式必须在构建任何 UI 前应用
-        // 统一使用当前磨砂风格（经典橙已下线，避免开关「看不出效果」）
-        Ui.applyTheme(AppState.isLightTheme(), true);
+        Ui.applyTheme(AppState.isLightTheme(), AppState.isIosStyle());
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Ui.BG));
         getWindow().setStatusBarColor(Ui.BG);
         getWindow().setNavigationBarColor(Ui.BG);
@@ -310,7 +309,7 @@ public class MainActivity extends Activity {
     private View buildNav() {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackgroundColor(Ui.alpha(Ui.NAV, 0.82f));
+        nav.setBackgroundColor(Ui.STYLE_IOS ? Ui.alpha(Ui.NAV, 0.82f) : Ui.NAV);
         nav.setPadding(Ui.dp(this, 6), Ui.dp(this, 8),
                 Ui.dp(this, 6), Ui.dp(this, 10));
         int[] iconKinds = {IconView.HOME, IconView.DISPLAY, IconView.GAME,
@@ -1043,11 +1042,32 @@ public class MainActivity extends Activity {
         themeRow.addView(themeSwitch);
         themeCard.addView(themeRow);
 
-        themeCard.addView(Ui.hint(this, "浅色 / 深色配色，切换后界面立即重建"),
+        LinearLayout styleRow = new LinearLayout(this);
+        styleRow.setOrientation(LinearLayout.HORIZONTAL);
+        styleRow.setGravity(Gravity.CENTER_VERTICAL);
+        styleRow.setLayoutParams(withTop(Ui.dp(this, 14)));
+        styleRow.addView(Ui.text(this, "磨砂玻璃风格", 14, Ui.TEXT, false),
+                new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        final IosSwitch styleSwitch = new IosSwitch(this);
+        styleSwitch.setChecked(AppState.isIosStyle());
+        styleSwitch.setThumbTintList(
+                android.content.res.ColorStateList.valueOf(Ui.SWITCH_ON));
+        styleSwitch.setTrackTintList(
+                android.content.res.ColorStateList.valueOf(Ui.SWITCH_TRACK));
+        styleRow.addView(styleSwitch);
+        themeCard.addView(styleRow);
+
+        themeCard.addView(Ui.hint(this,
+                "深色：暗底配色 · 磨砂玻璃：暖奶油底、半透明卡片、大圆角 / 关掉则是经典工业风"),
                 withTop(Ui.dp(this, 10)));
         themeSwitch.setOnCheckedChangeListener((b, on) -> {
             AppState.setLightTheme(on);
             recreate();   // 重建 UI 以应用新调色板
+        });
+        styleSwitch.setOnCheckedChangeListener((b, on) -> {
+            AppState.setIosStyle(on);
+            recreate();   // 重建 UI 以应用新材质与圆角
         });
         pg.addView(themeCard, Ui.cardLp(this));
 

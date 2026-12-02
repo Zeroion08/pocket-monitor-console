@@ -40,6 +40,12 @@ public class Backdrop extends View {
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
 
+        // 经典工业风：不要磨砂底，整块纯色
+        if (!Ui.STYLE_IOS) {
+            canvas.drawColor(Ui.BG);
+            return;
+        }
+
         // 暖色纵向渐变（上浅下稍深）
         paint.setShader(new LinearGradient(0, 0, 0, h,
                 Ui.BG, Ui.darken(Ui.BG, 0.06f), Shader.TileMode.CLAMP));

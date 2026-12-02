@@ -62,6 +62,8 @@ public final class Ui {
     };
     /** 当前是否深色主题（决定用哪套色相）。 */
     private static boolean DARK;
+    /** 是否 iOS 磨砂风格（false = 经典橙色工业风）。决定圆角、透明度、背景。 */
+    public static boolean STYLE_IOS = true;
 
     /** 取第 i 页的主色。 */
     public static int pageHue(int i) {
@@ -109,6 +111,7 @@ public final class Ui {
      */
     public static void applyTheme(boolean light, boolean ios) {
         DARK = !light;
+        STYLE_IOS = ios;
         if (ios) {
             if (light) {
                 // 暖奶油底 + 暖橙点缀（参考图的低对比磨砂风）
@@ -216,6 +219,14 @@ public final class Ui {
      * 保留一点玻璃质感（不叠加色晕，奶油白底上会更干净）。
      */
     public static Drawable glassCard(Context c, int radiusPx) {
+        if (!STYLE_IOS) {
+            // 经典工业风：不透明卡片 + 细描边 + 小圆角
+            GradientDrawable flat = new GradientDrawable();
+            flat.setColor(CARD);
+            flat.setCornerRadius(radiusPx);
+            flat.setStroke(Math.max(1, dp(c, 1)), LINE);
+            return flat;
+        }
         // 磨砂玻璃：半透明面板 + 白色发丝边 + 顶部高光（背景色斑会透出来）
         GradientDrawable base = new GradientDrawable();
         base.setColor(alpha(CARD, DARK ? 0.72f : 0.68f));
@@ -250,7 +261,7 @@ public final class Ui {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         // 大圆角 + 磨砂玻璃（半透明底 + 顶部高光 + 浅色描边）
-        l.setBackground(glassCard(c, dp(c, 28)));
+        l.setBackground(glassCard(c, dp(c, STYLE_IOS ? 28 : 16)));
         int p = dp(c, 14);
         l.setPadding(p, p, p, p);
         l.setClipChildren(false);
@@ -410,7 +421,8 @@ public final class Ui {
         t.setMinWidth(dp(c, 62));
         t.setMinHeight(dp(c, 36));   // 选中加粗后高度不跳变
         // 真胶囊（半径给超大值即取高度一半）：大圆角、不要小方角
-        setCorner(t, selected ? ACCENT : alpha(CARD_ALT, 0.66f), dp(c, 99));
+        setCorner(t, selected ? ACCENT : alpha(CARD_ALT, STYLE_IOS ? 0.66f : 1f),
+                dp(c, STYLE_IOS ? 99 : 10));
         t.setTextColor(selected ? Color.WHITE : SUB);
         pressFeedback(t);
         return t;
@@ -427,12 +439,13 @@ public final class Ui {
         track.setGravity(Gravity.CENTER_VERTICAL);
         int pad = dp(c, 3);
         track.setPadding(pad, pad, pad, pad);
-        setCorner(track, alpha(CARD_ALT, 0.66f), dp(c, 99));
+        setCorner(track, alpha(CARD_ALT, STYLE_IOS ? 0.66f : 1f), dp(c, STYLE_IOS ? 99 : 12));
         for (int i = 0; i < labels.length; i++) {
             boolean on = i == selectedIndex;
             TextView chip = chip(c, labels[i], false);
             // 选中段：白底（暗色下是更亮的灰）+ 深色字，模拟 UISegmentedControl 的浮起块
-            setCorner(chip, on ? alpha(blend(CARD_ALT, CARD, 0.75f), 0.96f) : Color.TRANSPARENT, dp(c, 99));
+            setCorner(chip, on ? alpha(blend(CARD_ALT, CARD, 0.75f), STYLE_IOS ? 0.96f : 1f) : Color.TRANSPARENT,
+                    dp(c, STYLE_IOS ? 99 : 10));
             chip.setTextColor(on ? TEXT : SUB);
             chip.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -567,11 +580,11 @@ public final class Ui {
             // iOS Filled Button：主色实心、14dp 圆角、白色文字
             GradientDrawable g = new GradientDrawable();
             g.setColor(ACCENT);
-            g.setCornerRadius(dp(c, 24));      // 大圆角
+            g.setCornerRadius(dp(c, STYLE_IOS ? 24 : 12));
             t.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), g, null));
         } else {
-            ripple(t, alpha(CARD_ALT, 0.70f), dp(c, 24));
+            ripple(t, STYLE_IOS ? alpha(CARD_ALT, 0.70f) : CARD_ALT, dp(c, STYLE_IOS ? 24 : 12));
         }
         pressFeedback(t);
         return t;
@@ -585,11 +598,11 @@ public final class Ui {
         if (primary) {
             GradientDrawable g = new GradientDrawable();
             g.setColor(ACCENT);
-            g.setCornerRadius(dp(c, 20));
+            g.setCornerRadius(dp(c, STYLE_IOS ? 20 : 10));
             t.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), g, null));
         } else {
-            ripple(t, alpha(CARD_ALT, 0.70f), dp(c, 20));
+            ripple(t, STYLE_IOS ? alpha(CARD_ALT, 0.70f) : CARD_ALT, dp(c, STYLE_IOS ? 20 : 10));
         }
         pressFeedback(t);
         return t;
