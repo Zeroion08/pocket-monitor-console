@@ -43,25 +43,36 @@ public final class Ui {
     /** 主题自带的主色（applyTheme 决定），切页临时换色后用它还原。 */
     public static int THEME_ACCENT;
 
-    /** 六个页面各自的主色相。 */
-    private static final int[] PAGE_HUES = {
-            0xFF3B82F6,   // 0 主控台 · 蓝
-            0xFF8B5CF6,   // 1 画面   · 紫
-            0xFFF43F5E,   // 2 游戏   · 玫红
-            0xFF14B8A6,   // 3 遥控   · 青
-            0xFF22C55E,   // 4 信号源 · 绿
-            0xFFF59E0B,   // 5 设置   · 琥珀
+    /** 六个页面各自的主色（取自 core-freq-monitor 的低饱和色系）。 */
+    private static final int[] HUES_LIGHT = {
+            0xFFD9744F,   // 0 主控台 · 暖橙
+            0xFF9A7AA8,   // 1 画面   · 柔紫
+            0xFFC08A4A,   // 2 游戏   · 琥珀
+            0xFF6F9A6A,   // 3 遥控   · 柔绿
+            0xFF5F8C8C,   // 4 信号源 · 柔青
+            0xFF8B857C,   // 5 设置   · 暖灰
     };
+    private static final int[] HUES_DARK = {
+            0xFF7EA5D8,   // 0 主控台
+            0xFF9D7CC4,   // 1 画面
+            0xFFD8A066,   // 2 游戏
+            0xFF6FB06F,   // 3 遥控
+            0xFF6FB0B0,   // 4 信号源
+            0xFF9A9AA4,   // 5 设置
+    };
+    /** 当前是否深色主题（决定用哪套色相）。 */
+    private static boolean DARK;
 
     /** 取第 i 页的主色。 */
     public static int pageHue(int i) {
-        return PAGE_HUES[((i % PAGE_HUES.length) + PAGE_HUES.length) % PAGE_HUES.length];
+        int[] hue = DARK ? HUES_DARK : HUES_LIGHT;
+        return hue[((i % hue.length) + hue.length) % hue.length];
     }
 
     /** 把当前主色切成第 i 页（在构建该页 UI 之前调用）。 */
     public static void usePageHue(int i) {
-        // 饱和度压到一半：纯色主色在大面积深色界面上会刺眼
-        setAccent(mute(pageHue(i), 0.5f));
+        // 色值本身取自监控项目，已经是低饱和，不再二次压灰
+        setAccent(pageHue(i));
         CARD_TINT = 0;
     }
 
@@ -89,35 +100,43 @@ public final class Ui {
      * 切换界面配色。light=浅色模式，ios=iOS 苹果风（false 为经典橙色工业风）。
      * 必须在构建任何 UI 之前调用。
      */
+    /**
+     * 切换界面配色。色值直接取自 core-freq-monitor（电脑监控）那套奶油白/深空灰配色，
+     * 它的主色本来就是低饱和的蓝 / 紫 / 琥珀，不会刺眼。
+     *
+     * @param light 浅色（奶油白）或深色（深空灰）
+     * @param ios   iOS 风格走监控项目配色；经典风格保留原来的橙色工业风
+     */
     public static void applyTheme(boolean light, boolean ios) {
+        DARK = !light;
         if (ios) {
-            // iOS Human Interface 系统色
             if (light) {
-                BG = Color.parseColor("#F2F2F7");        // systemGroupedBackground
-                CARD = Color.parseColor("#FFFFFF");
-                CARD_ALT = Color.parseColor("#E5E5EA");
-                ACCENT = Color.parseColor("#007AFF");   // iOS 浅色系统蓝
-                TEXT = Color.parseColor("#1C1C1E");
-                SUB = Color.parseColor("#8E8E93");
-                LINE = Color.parseColor("#D1D1D6");
-                NAV = Color.parseColor("#F2F2F7");
+                // 暖奶油底 + 暖橙点缀（参考图的低对比磨砂风）
+                BG = Color.parseColor("#f6f1ea");
+                CARD = Color.parseColor("#ffffff");
+                CARD_ALT = Color.parseColor("#efe9e1");
+                ACCENT = Color.parseColor("#d9744f");    // 暖橙
+                TEXT = Color.parseColor("#2b2a27");
+                SUB = Color.parseColor("#8b857c");
+                LINE = Color.parseColor("#e8e0d5");
+                NAV = Color.parseColor("#fbf8f4");
             } else {
-                BG = Color.parseColor("#000000");
-                CARD = Color.parseColor("#1C1C1E");
-                CARD_ALT = Color.parseColor("#2C2C2E");
-                ACCENT = Color.parseColor("#0A84FF");
-                TEXT = Color.parseColor("#FFFFFF");
-                SUB = Color.parseColor("#98989E");
-                LINE = Color.parseColor("#38383A");
-                NAV = Color.parseColor("#1C1C1E");
+                BG = Color.parseColor("#17161a");
+                CARD = Color.parseColor("#22212a");
+                CARD_ALT = Color.parseColor("#312f39");
+                ACCENT = Color.parseColor("#e08a63");    // 深色下的暖橙
+                TEXT = Color.parseColor("#e9e9ec");
+                SUB = Color.parseColor("#9a9aa4");
+                LINE = Color.parseColor("#2a2a33");
+                NAV = Color.parseColor("#1a1a20");
             }
-            SWITCH_ON = Color.parseColor("#34C759");
-            SWITCH_TRACK = Color.parseColor("#5234C759");
-            RED = Color.parseColor("#FF453A");
-            GREEN = Color.parseColor("#32D74B");
-            ORANGE = Color.parseColor("#FF9F0A");
+            SWITCH_ON = Color.parseColor(light ? "#6f9a6a" : "#8fc48a");
+            SWITCH_TRACK = Color.parseColor(light ? "#526f9a6a" : "#528fc48a");
+            RED = Color.parseColor(light ? "#c0705f" : "#e09080");
+            GREEN = Color.parseColor(light ? "#6f9a6a" : "#8fc48a");
+            ORANGE = Color.parseColor(light ? "#d9744f" : "#e08a63");
         } else {
-            // 经典橙色工业风
+            // 经典橙色工业风（保留原样，切换风格时用）
             if (light) {
                 BG = Color.parseColor("#F2F3F5");
                 CARD = Color.parseColor("#FFFFFF");
@@ -192,16 +211,20 @@ public final class Ui {
         return Color.HSVToColor(Color.alpha(color), hsv);
     }
 
-    /** 磨砂玻璃卡片背景：半透明底 + 顶部高光渐变 + 一圈浅色描边。 */
+    /**
+     * 卡片背景：照监控项目的做法 —— 卡片纯色 + 1px 细分线，只用极淡的顶部高光
+     * 保留一点玻璃质感（不叠加色晕，奶油白底上会更干净）。
+     */
     public static Drawable glassCard(Context c, int radiusPx) {
+        // 磨砂玻璃：半透明面板 + 白色发丝边 + 顶部高光（背景色斑会透出来）
         GradientDrawable base = new GradientDrawable();
-        base.setColor(alpha(CARD, 0.92f));
+        base.setColor(alpha(CARD, DARK ? 0.72f : 0.68f));
         base.setCornerRadius(radiusPx);
-        base.setStroke(Math.max(1, dp(c, 1)), alpha(lighten(CARD, 0.55f), 0.45f));
+        base.setStroke(Math.max(1, dp(c, 1)), alpha(0xFFFFFFFF, DARK ? 0.10f : 0.75f));
 
         GradientDrawable sheen = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{alpha(lighten(CARD, 0.55f), 0.30f), Color.TRANSPARENT, Color.TRANSPARENT});
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{alpha(0xFFFFFFFF, DARK ? 0.06f : 0.35f), Color.TRANSPARENT});
         sheen.setCornerRadius(radiusPx);
 
         return new LayerDrawable(new Drawable[]{base, sheen});
@@ -209,7 +232,7 @@ public final class Ui {
 
     /** 每页的同色相极淡色晕（磨砂玻璃需要"后面有点东西"才像玻璃）。 */
     public static Drawable pageWash(Context c, int hue) {
-        int top = blend(BG, mute(hue, 0.5f), 0.09f);
+        int top = blend(BG, hue, 0.03f);
         GradientDrawable g = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, BG, BG});
         return g;
@@ -227,7 +250,7 @@ public final class Ui {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         // 大圆角 + 磨砂玻璃（半透明底 + 顶部高光 + 浅色描边）
-        l.setBackground(glassCard(c, dp(c, 22)));
+        l.setBackground(glassCard(c, dp(c, 28)));
         int p = dp(c, 14);
         l.setPadding(p, p, p, p);
         l.setClipChildren(false);
@@ -387,7 +410,7 @@ public final class Ui {
         t.setMinWidth(dp(c, 62));
         t.setMinHeight(dp(c, 36));   // 选中加粗后高度不跳变
         // 真胶囊（半径给超大值即取高度一半）：大圆角、不要小方角
-        setCorner(t, selected ? ACCENT : alpha(CARD_ALT, 0.92f), dp(c, 99));
+        setCorner(t, selected ? ACCENT : alpha(CARD_ALT, 0.66f), dp(c, 99));
         t.setTextColor(selected ? Color.WHITE : SUB);
         pressFeedback(t);
         return t;
@@ -404,7 +427,7 @@ public final class Ui {
         track.setGravity(Gravity.CENTER_VERTICAL);
         int pad = dp(c, 3);
         track.setPadding(pad, pad, pad, pad);
-        setCorner(track, alpha(CARD_ALT, 0.92f), dp(c, 99));
+        setCorner(track, alpha(CARD_ALT, 0.66f), dp(c, 99));
         for (int i = 0; i < labels.length; i++) {
             boolean on = i == selectedIndex;
             TextView chip = chip(c, labels[i], false);
@@ -480,29 +503,45 @@ public final class Ui {
         bar.setProgress(value - min);
         int thumbPad = dp(c, 14);
         bar.setPadding(thumbPad, dp(c, 12), thumbPad, dp(c, 2));
-        // iOS UISlider 风格：白色大圆点 + 细描边
-        GradientDrawable thumbD = new GradientDrawable();
-        thumbD.setShape(GradientDrawable.OVAL);
-        thumbD.setColor(Color.WHITE);
-        thumbD.setStroke(dp(c, 1), LINE);
-        thumbD.setSize(dp(c, 23), dp(c, 23));
-        bar.setThumb(thumbD);
+        // 拇指：白色大圆点 + 主色细环，按下放大 / 松手弹簧回弹
+        final SpringThumb thumb = new SpringThumb(c.getResources().getDisplayMetrics().density, Motion.enabled(c));
+        thumb.setBounds(0, 0, dp(c, 23), dp(c, 23));
+        bar.setThumb(thumb);
+        bar.setThumbOffset(dp(c, 0));
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
         bar.setProgressBackgroundTintList(
                 android.content.res.ColorStateList.valueOf(alpha(LINE, 0.85f)));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            /** 上一次触发轻震的进度，用来做"每跨 5 格震一下"。 */
+            private int lastTick = Integer.MIN_VALUE;
+
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                val.setText(String.valueOf(p + min));
+                rollTo(val, p + min);
+                thumb.springTo(1.25f, 3.0f);      // 拖动中保持"捏起来"的状态
+                if (fromUser) {
+                    if (lastTick == Integer.MIN_VALUE) {
+                        lastTick = p;
+                    } else if (Math.abs(p - lastTick) >= 5) {
+                        lastTick = p;
+                        Haptics.tick();           // 每跨 5 格给一次刻度感
+                    }
+                }
+                if (cb != null) cb.onProgressChanged(s, p, fromUser);
             }
 
             @Override
             public void onStartTrackingTouch(SeekBar s) {
+                lastTick = s.getProgress();
+                thumb.springTo(1.25f, 4.0f);
+                Haptics.tap();
                 if (cb != null) cb.onStartTrackingTouch(s);
             }
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
+                // 松手：带回弹地收回常态（速度给负值 = 往回弹）
+                thumb.springTo(1f, -2.2f);
                 if (cb != null) cb.onStopTrackingTouch(s);
             }
         });
@@ -528,11 +567,11 @@ public final class Ui {
             // iOS Filled Button：主色实心、14dp 圆角、白色文字
             GradientDrawable g = new GradientDrawable();
             g.setColor(ACCENT);
-            g.setCornerRadius(dp(c, 22));      // 大圆角
+            g.setCornerRadius(dp(c, 24));      // 大圆角
             t.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), g, null));
         } else {
-            ripple(t, alpha(CARD_ALT, 0.92f), dp(c, 22));
+            ripple(t, alpha(CARD_ALT, 0.70f), dp(c, 24));
         }
         pressFeedback(t);
         return t;
@@ -546,11 +585,11 @@ public final class Ui {
         if (primary) {
             GradientDrawable g = new GradientDrawable();
             g.setColor(ACCENT);
-            g.setCornerRadius(dp(c, 18));
+            g.setCornerRadius(dp(c, 20));
             t.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), g, null));
         } else {
-            ripple(t, alpha(CARD_ALT, 0.92f), dp(c, 18));
+            ripple(t, alpha(CARD_ALT, 0.70f), dp(c, 20));
         }
         pressFeedback(t);
         return t;

@@ -155,11 +155,19 @@ public class MainActivity extends Activity {
                             | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
 
+        // 磨砂玻璃需要一层"后面的东西"：Backdrop 铺满屏幕，内容全部透明/半透明压在它上面
+        FrameLayout screen = new FrameLayout(this);
+        screen.setClipChildren(false);
+        screen.addView(new Backdrop(this), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackgroundColor(Color.TRANSPARENT);
         root.setClipChildren(false);
-        setContentView(root);
+        screen.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(screen);
 
         root.addView(buildHeader(), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -301,7 +309,7 @@ public class MainActivity extends Activity {
     private View buildNav() {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackgroundColor(Ui.NAV);
+        nav.setBackgroundColor(Ui.alpha(Ui.NAV, 0.82f));
         nav.setPadding(Ui.dp(this, 6), Ui.dp(this, 8),
                 Ui.dp(this, 6), Ui.dp(this, 10));
         int[] iconKinds = {IconView.HOME, IconView.DISPLAY, IconView.GAME,
@@ -357,8 +365,6 @@ public class MainActivity extends Activity {
                 icon.setTint(i == idx ? hue : Ui.SUB);
             }
         }
-        // 每页一层极淡的同色相色晕：磨砂卡片压在上面才有"玻璃感"
-        pageViews[idx].setBackground(Ui.pageWash(this, Ui.pageHue(idx)));
         // 切页：整页淡入上浮 + 子卡片错峰入场
         Ui.enterPage(pages[idx], pageViews[idx]);
         // 选中的图标弹簧弹一下（按下手感）
@@ -1133,6 +1139,8 @@ public class MainActivity extends Activity {
         String key;
         int min, max;
         SeekBar bar;
+        /** 只有首页「亮度」挂了环形仪表。 */
+        RingGauge gauge;
     }
 
     private static class ChipSpec {
@@ -1161,10 +1169,28 @@ public class MainActivity extends Activity {
         spec.key = key;
         spec.min = min;
         spec.max = max;
+
+        // 首页的亮度：先放一个环形仪表（照监控项目的同心圆风格），滑杆在下面
+        if (pageIndex == 0 && "backlight".equals(key)) {
+            LinearLayout gaugeCard = Ui.card(this);
+            gaugeCard.setGravity(android.view.Gravity.CENTER);
+            android.widget.TextView cap = Ui.title(this, "屏幕亮度");
+            cap.setGravity(android.view.Gravity.CENTER);
+            gaugeCard.addView(cap);
+            RingGauge g = new RingGauge(this, "%");
+            g.setRange(min, max);
+            g.setValue(initial);
+            gaugeCard.addView(g, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            page.addView(gaugeCard, Ui.cardLp(this));
+            spec.gauge = g;
+        }
+
         LinearLayout card = Ui.sliderCard(this, label, min, max, initial,
                 new SeekBar.OnSeekBarChangeListener() {
                     @Override
                     public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                        if (spec.gauge != null) spec.gauge.animateTo(p + spec.min);
                     }
 
                     @Override
