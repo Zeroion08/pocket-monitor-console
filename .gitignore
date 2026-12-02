@@ -3,6 +3,8 @@
 *.jks
 app.keystore
 osd.keystore
+.keystore.pass
+*.pass
 
 # ---- 构建产物 ----
 build/

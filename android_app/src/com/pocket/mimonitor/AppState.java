@@ -60,6 +60,13 @@ public final class AppState {
     /** 出厂默认指向用户当前显示器地址，装好即可自动连；可在设置页修改。 */
     public static final String DEFAULT_IP = "192.168.1.8";
 
+    /** 显示器端 adbd 的固定端口（ADB over TCP）。 */
+    public static final int ADB_PORT = 5555;
+    /** 扫描第二遍之前等一会儿：第一遍刚释放的连接还没完全关掉。 */
+    private static final int SCAN_RETRY_DELAY_MS = 1500;
+    /** 串行 ADB 验证失败后，重试前的等待。 */
+    private static final int PROBE_RETRY_DELAY_MS = 2000;
+
     /** 连接丢失专用异常，UI 据此更新状态栏。 */
     public static class ConnectionLostException extends IOException {
         public ConnectionLostException(String msg) {
@@ -250,7 +257,7 @@ public final class AppState {
                 try {
                     disconnectNow();
                     AuthKeys k = loadKeys();
-                    AdbConnection c = new AdbConnection(host, 5555, 60000, k);
+                    AdbConnection c = new AdbConnection(host, ADB_PORT, 60000, k);
                     c.setReadTimeout(8000);
                     Monitor m = new Monitor(c, assetSource());
                     m.ensureMtkJar();
@@ -296,7 +303,7 @@ public final class AppState {
     private static void reconnectNow() throws Exception {
         disconnectNow();
         AuthKeys k = loadKeys();
-        AdbConnection c = new AdbConnection(getIp(), 5555, 15000, k);
+        AdbConnection c = new AdbConnection(getIp(), ADB_PORT, 15000, k);
         c.setReadTimeout(8000);
         Monitor m = new Monitor(c, assetSource());
         m.ensureMtkJar();
@@ -417,7 +424,7 @@ public final class AppState {
                     java.util.List<String> targets = new java.util.ArrayList<>(all);
 
                     // 第一轮：TCP 预筛 + 串行验证；若已锁定显示器则直接收工（免 1.5s 复查）
-                    java.util.List<String> open1 = AdbConnection.scanTcpOpenOnce(targets, 5555, 400);
+                    java.util.List<String> open1 = AdbConnection.scanTcpOpenOnce(targets, ADB_PORT, 400);
                     android.util.Log.i("MiScan", "pass1 open=" + open1);
                     java.util.List<AdbConnection.ProbeResult> online = probeSerial(open1, k, selfModel);
                     if (hasMitv(online)) {
@@ -431,9 +438,9 @@ public final class AppState {
                     closed.removeAll(open1);
                     if (!closed.isEmpty()) {
                         android.util.Log.i("MiScan", "pass2 retry " + closed.size() + " addrs after 1.5s");
-                        try { Thread.sleep(1500); } catch (InterruptedException ignored) {}
+                        try { Thread.sleep(SCAN_RETRY_DELAY_MS); } catch (InterruptedException ignored) {}
                         java.util.List<String> open2 =
-                                AdbConnection.scanTcpOpenOnce(closed, 5555, 400);
+                                AdbConnection.scanTcpOpenOnce(closed, ADB_PORT, 400);
                         android.util.Log.i("MiScan", "pass2 open=" + open2);
                         for (AdbConnection.ProbeResult r : probeSerial(open2, k, selfModel)) {
                             online.add(r);
@@ -462,7 +469,7 @@ public final class AppState {
             if (!r.reachable) { anyFail = true; break; }
         }
         if (anyFail) {
-            try { Thread.sleep(2000); } catch (InterruptedException ignored) {}
+            try { Thread.sleep(PROBE_RETRY_DELAY_MS); } catch (InterruptedException ignored) {}
             merged = new java.util.ArrayList<>();
             for (AdbConnection.ProbeResult r : first) {
                 merged.add(r.reachable ? r : AdbConnection.probe(r.ip, k));
