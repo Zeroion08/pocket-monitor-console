@@ -205,6 +205,13 @@ public final class Ui {
         return (c & 0x00FFFFFF) | (Math.round(255 * Math.max(0f, Math.min(1f, a))) << 24);
     }
 
+    /** 滑杆磁吸刻度（百分比）。拖动到这些位置会"咔"一下吸住，方便快速定位。 */
+    private static final int[] DETENT_PCT = {20, 50, 75, 100};
+    /** 进入吸附的窗口（进度格数）。 */
+    private static final int DETENT_ENGAGE = 2;
+    /** 脱离吸附需要的移动量（要大于 ENGAGE，形成"停顿"）。 */
+    private static final int DETENT_RELEASE = 5;
+
     /** 卡片渐变轮换计数（同页内交替两级浓度，制造节奏）。 */
     private static int CARD_TINT;
 
@@ -577,9 +584,43 @@ public final class Ui {
             private int lastP = Integer.MIN_VALUE;
             private long lastT = 0L;
             private float velocity = 0f;   // 进度单位 / 秒
+            /** 当前吸住的刻度（进度格数），-1 表示没吸住。 */
+            private int sticky = -1;
+            /** 防止 setProgress 递归。 */
+            private boolean snapping = false;
 
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                // ---- 磁吸刻度：20% / 50% / 75% / 100% ----
+                if (fromUser && !snapping) {
+                    int span = Math.max(1, max - min);
+                    int engaged = -1;
+                    if (sticky >= 0) {
+                        if (Math.abs(p - sticky) <= DETENT_RELEASE) {
+                            engaged = sticky;       // 还吸着（手指在窗口内 → 拉不动）
+                        } else {
+                            sticky = -1;            // 拉出窗口 → 放开
+                        }
+                    }
+                    if (engaged < 0) {
+                        for (int pct : DETENT_PCT) {
+                            int dv = Math.round(span * pct / 100f);
+                            if (Math.abs(p - dv) <= DETENT_ENGAGE) {
+                                engaged = dv;
+                                sticky = dv;
+                                Haptics.tick();     // 吸住的那一刻来一下
+                                break;
+                            }
+                        }
+                    }
+                    if (engaged >= 0 && p != engaged) {
+                        snapping = true;
+                        s.setProgress(engaged);     // 吸到刻度上（视觉上的"停顿"）
+                        snapping = false;
+                        return;                     // setProgress 会回调进来，这里不再重复处理
+                    }
+                }
+
                 rollTo(val, p + min);
                 thumb.springTo(1.25f, 3.0f);      // 拖动中保持"捏起来"的状态
                 if (fromUser) {
@@ -606,6 +647,8 @@ public final class Ui {
                 lastP = s.getProgress();
                 lastT = System.currentTimeMillis();
                 velocity = 0f;
+                sticky = -1;
+                snapping = false;
                 thumb.springTo(1.25f, 4.0f);
                 Haptics.tap();
                 if (cb != null) cb.onStartTrackingTouch(s);
@@ -613,6 +656,24 @@ public final class Ui {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
+                // 松手：如果离刻度点很近（±6 格），吸附过去，方便快速定位
+                int span = Math.max(1, max - min);
+                int best = -1;
+                int bestDist = 7;
+                for (int pct : DETENT_PCT) {
+                    int dv = Math.round(span * pct / 100f);
+                    int d = Math.abs(s.getProgress() - dv);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = dv;
+                    }
+                }
+                if (best >= 0 && s.getProgress() != best) {
+                    s.setProgress(best);
+                    Haptics.tick();
+                }
+                sticky = -1;
+
                 thumb.springTo(1f, -2.2f);
 
                 // 惯性：按最后的拖动速度甩出一点，再弹回来
