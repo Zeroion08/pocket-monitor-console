@@ -205,12 +205,10 @@ public final class Ui {
         return (c & 0x00FFFFFF) | (Math.round(255 * Math.max(0f, Math.min(1f, a))) << 24);
     }
 
-    /** 滑杆磁吸刻度（百分比）。拖动到这些位置会"咔"一下吸住，方便快速定位。 */
+    /** 滑杆刻度点（百分比）：经过时轻震，松手时小范围对齐，方便快速定位。 */
     private static final int[] DETENT_PCT = {20, 50, 75, 100};
-    /** 进入吸附的窗口（进度格数）。 */
-    private static final int DETENT_ENGAGE = 2;
-    /** 脱离吸附需要的移动量（要大于 ENGAGE，形成"停顿"）。 */
-    private static final int DETENT_RELEASE = 5;
+    /** 松手时允许对齐到刻度的最大偏差（格）。小心一点，避免"松手后数值跳"。 */
+    private static final int DETENT_SNAP = 2;
 
     /** 卡片渐变轮换计数（同页内交替两级浓度，制造节奏）。 */
     private static int CARD_TINT;
@@ -548,40 +546,19 @@ public final class Ui {
             private int lastP = Integer.MIN_VALUE;
             private long lastT = 0L;
             private float velocity = 0f;   // 进度单位 / 秒
-            /** 当前吸住的刻度（进度格数），-1 表示没吸住。 */
-            private int sticky = -1;
-            /** 防止 setProgress 递归。 */
-            private boolean snapping = false;
 
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                // ---- 磁吸刻度：20% / 50% / 75% / 100% ----
-                if (fromUser && !snapping) {
+                // ---- 刻度点：只做提示，绝不改数值（否则数值会被拉着跳）----
+                if (fromUser && lastP != Integer.MIN_VALUE && p != lastP) {
                     int span = Math.max(1, max - min);
-                    int engaged = -1;
-                    if (sticky >= 0) {
-                        if (Math.abs(p - sticky) <= DETENT_RELEASE) {
-                            engaged = sticky;       // 还吸着（手指在窗口内 → 拉不动）
-                        } else {
-                            sticky = -1;            // 拉出窗口 → 放开
+                    int lo = Math.min(lastP, p), hi = Math.max(lastP, p);
+                    for (int pct : DETENT_PCT) {
+                        int dv = Math.round(span * pct / 100f);
+                        if (dv > lo && dv <= hi) {
+                            Haptics.tick();     // 经过刻度点时"哒"一下
+                            break;
                         }
-                    }
-                    if (engaged < 0) {
-                        for (int pct : DETENT_PCT) {
-                            int dv = Math.round(span * pct / 100f);
-                            if (Math.abs(p - dv) <= DETENT_ENGAGE) {
-                                engaged = dv;
-                                sticky = dv;
-                                Haptics.tick();     // 吸住的那一刻来一下
-                                break;
-                            }
-                        }
-                    }
-                    if (engaged >= 0 && p != engaged) {
-                        snapping = true;
-                        s.setProgress(engaged);     // 吸到刻度上（视觉上的"停顿"）
-                        snapping = false;
-                        return;                     // setProgress 会回调进来，这里不再重复处理
                     }
                 }
 
@@ -607,12 +584,11 @@ public final class Ui {
 
             @Override
             public void onStartTrackingTouch(SeekBar s) {
+                cancelBounce(s);   // 上一次的回弹还没收完 → 先停掉，避免和拖动抢 thumbOffset
                 lastTick = s.getProgress();
                 lastP = s.getProgress();
                 lastT = System.currentTimeMillis();
                 velocity = 0f;
-                sticky = -1;
-                snapping = false;
                 thumb.springTo(1.25f, 4.0f);
                 Haptics.tap();
                 if (cb != null) cb.onStartTrackingTouch(s);
@@ -620,23 +596,21 @@ public final class Ui {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                // 松手：如果离刻度点很近（±6 格），吸附过去，方便快速定位
+                // 松手：只在 ±2 格内做极小校正，让常用档位正好落在整数上（不会看起来"跳"）
                 int span = Math.max(1, max - min);
                 int best = -1;
-                int bestDist = 7;
+                int bestDist = DETENT_SNAP + 1;
                 for (int pct : DETENT_PCT) {
                     int dv = Math.round(span * pct / 100f);
                     int d = Math.abs(s.getProgress() - dv);
-                    if (d < bestDist) {
+                    if (d <= DETENT_SNAP && d < bestDist) {
                         bestDist = d;
                         best = dv;
                     }
                 }
                 if (best >= 0 && s.getProgress() != best) {
                     s.setProgress(best);
-                    Haptics.tick();
                 }
-                sticky = -1;
 
                 thumb.springTo(1f, -2.2f);
 
@@ -660,17 +634,41 @@ public final class Ui {
         return card;
     }
 
+    /** 正在跑的回弹动画（每个滑杆一份），新触摸时要取消。 */
+    private static final WeakHashMap<SeekBar, Bounce> BOUNCES = new WeakHashMap<>();
+
+    private static final class Bounce {
+        ValueAnimator out;
+        Motion.Spring spring;
+
+        void stop(SeekBar bar) {
+            if (out != null) out.cancel();
+            if (spring != null) spring.stop();
+            bar.setThumbOffset(0);
+        }
+    }
+
+    /** 取消该滑杆上未完成的回弹（按下新的一次拖动时调用）。 */
+    private static void cancelBounce(SeekBar bar) {
+        Bounce b = BOUNCES.remove(bar);
+        if (b != null) b.stop(bar);
+    }
+
     /**
      * 滑杆惯性回弹：先把拇指甩到 overshootPx（70ms 强缓出），再用弹簧收回原位。
      * 视觉上就是"松手甩一下、到头了顶一下再弹回来"。
      */
     private static void bounceThumb(final SeekBar bar, Context c, final float overshootPx) {
+        cancelBounce(bar);
         if (!Motion.enabled(c)) {
             bar.setThumbOffset(0);
             return;
         }
+        final Bounce holder = new Bounce();
+        BOUNCES.put(bar, holder);
         final int base = 0;
         ValueAnimator out = ValueAnimator.ofFloat(0f, overshootPx);
+        holder.out = out;
         out.setDuration(70);
         out.setInterpolator(Motion.EASE_OUT);
         out.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
@@ -686,7 +684,7 @@ public final class Ui {
 
             @Override
             public void onAnimationEnd(android.animation.Animator a) {
-                Motion.spring(overshootPx, 0f, -overshootPx * 4f, true, new Motion.OnSpring() {
+                holder.spring = Motion.spring(overshootPx, 0f, -overshootPx * 4f, true, new Motion.OnSpring() {
                     @Override
                     public void onValue(float value) {
                         bar.setThumbOffset(base + Math.round(value));
