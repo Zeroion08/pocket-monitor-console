@@ -148,6 +148,29 @@ archive/                      # 历史发布包（v2.5）
 
 首个公开版本：手机端控制台、自动重连、HDR/SDR 分档、精密控光记忆、ADB 保活一键部署。
 
+## 动效
+
+动画参数参考 [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)（MIT）的动效语言，
+集中实现在 `android_app/src/com/pocket/mimonitor/Motion.java`，**不引入任何第三方依赖**
+（图鉴是 Web 实现，但它的手感来自数学而不是框架，所以纯 Android API 就能复刻）。
+
+| 令牌 | 值 | 用途 |
+|---|---|---|
+| `Motion.EASE_OUT` | `cubic-bezier(.16, 1, .3, 1)`（expo out） | 状态切换、开合、淡入 |
+| `Motion.EASE_STANDARD` | `cubic-bezier(.4, 0, .2, 1)` | 位移类 |
+| `Motion.FAST` | 200 ms | 按下反馈、开关、数值跳变 |
+| `Motion.DIALOG` / `Motion.BACKDROP` | 380 / 300 ms | 弹窗与遮罩 |
+| `Motion.SLOW` | 700 ms | 大范围位移 |
+| `Motion.spring(from, to, v, …)` | ω=13 rad/s、ζ≈0.76、最长 480 ms、初速度 ≤1100 | 直接操作、松手回弹、甩动衔接 |
+| `Motion.rubberBand(v, min, max)` | 越界压缩 0.35、软限位 28 | 拖过边界的软限位 |
+| `Motion.enabled(ctx)` | 读系统「动画时长缩放」 | 尊重无障碍的「减少动态效果」 |
+
+三条使用原则：
+
+1. **动画只在交互时跑**，静止必须 `stop()`——常驻动画在手机上就是耗电和掉帧。
+2. **统一用 `Motion` 的时长/曲线**，不要各处自己写 `postDelayed` 的魔法数字。
+3. 参数写入走 **乐观更新**：先动 UI，再等 ADB 校验，失败回滚——否则几百毫秒的往返会把动效手感整个毁掉。
+
 ## 致谢与声明
 
 **本项目的命令层、参数映射、ADB 协议实现、ADB 保活守护均源自原作者的工作。**
