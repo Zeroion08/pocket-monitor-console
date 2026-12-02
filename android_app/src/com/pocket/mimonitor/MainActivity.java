@@ -1068,7 +1068,7 @@ public class MainActivity extends Activity {
         styleRow.setOrientation(LinearLayout.HORIZONTAL);
         styleRow.setGravity(Gravity.CENTER_VERTICAL);
         styleRow.setLayoutParams(withTop(Ui.dp(this, 14)));
-        styleRow.addView(Ui.text(this, "磨砂玻璃风格", 14, Ui.TEXT, false),
+        styleRow.addView(Ui.text(this, "清新界面", 14, Ui.TEXT, false),
                 new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         final IosSwitch styleSwitch = new IosSwitch(this);
@@ -1081,7 +1081,7 @@ public class MainActivity extends Activity {
         themeCard.addView(styleRow);
 
         themeCard.addView(Ui.hint(this,
-                "深色：暗底配色 · 磨砂玻璃：暖奶油底、半透明卡片、大圆角 / 关掉则是经典工业风"),
+                "深色：暗底配色 · 清新界面：蓝白渐变底、半透明卡片、大圆角 / 关掉则是经典工业风"),
                 withTop(Ui.dp(this, 10)));
         themeSwitch.setOnCheckedChangeListener((b, on) -> {
             AppState.setLightTheme(on);

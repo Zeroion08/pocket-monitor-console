@@ -54,7 +54,7 @@ public class Segmented extends LinearLayout {
 
         int pad = Ui.dp(c, 3);
         setPadding(pad, pad, pad, pad);
-        trackPaint.setColor(Ui.alpha(Ui.CARD_ALT, Ui.STYLE_IOS ? 0.66f : 1f));
+        trackPaint.setColor(Ui.BTN_SECONDARY);
 
         LinearLayout row = null;
         for (int i = 0; i < labels.length; i++) {
@@ -102,14 +102,14 @@ public class Segmented extends LinearLayout {
         }
         selected = Math.max(0, Math.min(labels.length - 1, selectedIndex));
         style();
-        pillPaint.setColor(Ui.ACCENT);
+        pillPaint.setColor(Ui.BTN_PRIMARY);
     }
 
     private void style() {
         for (int i = 0; i < chips.size(); i++) {
             TextView t = chips.get(i);
             boolean on = i == selected;
-            t.setTextColor(on ? Color.WHITE : Ui.SUB);
+            t.setTextColor(on ? Color.WHITE : Ui.BTN_TEXT);
             t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         }
     }

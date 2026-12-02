@@ -45,20 +45,20 @@ public final class Ui {
 
     /** 六个页面各自的主色（取自 core-freq-monitor 的低饱和色系）。 */
     private static final int[] HUES_LIGHT = {
-            0xFFD9744F,   // 0 主控台 · 暖橙
-            0xFF9A7AA8,   // 1 画面   · 柔紫
-            0xFFC08A4A,   // 2 游戏   · 琥珀
-            0xFF6F9A6A,   // 3 遥控   · 柔绿
-            0xFF5F8C8C,   // 4 信号源 · 柔青
-            0xFF8B857C,   // 5 设置   · 暖灰
+            0xFF3F6FD8,   // 0 主控台 · 主蓝
+            0xFF4C7BE0,   // 1 画面   · 亮一档
+            0xFF3A64C8,   // 2 游戏   · 深一档
+            0xFF4A73B8,   // 3 遥控   · 灰蓝
+            0xFF567FC4,   // 4 信号源 · 中蓝
+            0xFF5C6E8C,   // 5 设置   · 蓝灰
     };
     private static final int[] HUES_DARK = {
-            0xFF7EA5D8,   // 0 主控台
-            0xFF9D7CC4,   // 1 画面
-            0xFFD8A066,   // 2 游戏
-            0xFF6FB06F,   // 3 遥控
-            0xFF6FB0B0,   // 4 信号源
-            0xFF9A9AA4,   // 5 设置
+            0xFF7EA5E8,   // 0 主控台
+            0xFF8FB3F0,   // 1 画面
+            0xFF6F98DC,   // 2 游戏
+            0xFF87A6D8,   // 3 遥控
+            0xFF9BB6E4,   // 4 信号源
+            0xFFA8B3C8,   // 5 设置
     };
     /** 当前是否深色主题（决定用哪套色相）。 */
     private static boolean DARK;
@@ -93,10 +93,20 @@ public final class Ui {
     public static void setAccent(int color) {
         ACCENT = color;
         ACCENT_2 = lighten(color, 0.16f);
+        // 按钮统一走"蓝色相近色 + 更低明度"的色阶
+        BTN_PRIMARY = darken(color, 0.22f);            // 深一档
+        BTN_SECONDARY = blend(CARD, color, 0.22f);     // 淡蓝
+        BTN_TEXT = darken(color, 0.40f);               // 深蓝字
     }
 
     /** 主色偏亮版本（按钮渐变用）。 */
     public static int ACCENT_2;
+    /** 主按钮：蓝色系里明度更低的一档（深蓝）。 */
+    public static int BTN_PRIMARY;
+    /** 次按钮：淡蓝底。 */
+    public static int BTN_SECONDARY;
+    /** 次按钮上的文字：深蓝。 */
+    public static int BTN_TEXT;
 
     /** 语义色：红 / 绿 / 橙；随风格切换。 */
     public static int RED;
@@ -138,11 +148,11 @@ public final class Ui {
                 LINE = Color.parseColor("#2a2a33");
                 NAV = Color.parseColor("#1a1a20");
             }
-            SWITCH_ON = Color.parseColor(light ? "#6f9a6a" : "#8fc48a");
-            SWITCH_TRACK = Color.parseColor(light ? "#526f9a6a" : "#528fc48a");
-            RED = Color.parseColor(light ? "#c0705f" : "#e09080");
-            GREEN = Color.parseColor(light ? "#6f9a6a" : "#8fc48a");
-            ORANGE = Color.parseColor(light ? "#d9744f" : "#e08a63");
+            SWITCH_ON = Color.parseColor(light ? "#3f6fd8" : "#7ea5e8");
+            SWITCH_TRACK = Color.parseColor(light ? "#523f6fd8" : "#527ea5e8");
+            RED = Color.parseColor(light ? "#c05a6a" : "#e08898");
+            GREEN = Color.parseColor(light ? "#3f6fd8" : "#7ea5e8");   // 状态点也走蓝
+            ORANGE = Color.parseColor(light ? "#3a64c8" : "#6f98dc");
         } else {
             // 经典橙色工业风（保留原样，切换风格时用）
             if (light) {
@@ -426,9 +436,9 @@ public final class Ui {
             setCorner(t, on ? alpha(blend(CARD_ALT, CARD, 0.75f), STYLE_IOS ? 0.96f : 1f)
                             : Color.TRANSPARENT, dp(c, 99));
         } else {
-            t.setTextColor(on ? Color.WHITE : SUB);
+            t.setTextColor(on ? Color.WHITE : BTN_TEXT);
             t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            setCorner(t, on ? ACCENT : alpha(CARD_ALT, STYLE_IOS ? 0.66f : 1f), dp(c, 99));
+            setCorner(t, on ? BTN_PRIMARY : BTN_SECONDARY, dp(c, 99));
         }
     }
 
@@ -714,18 +724,18 @@ public final class Ui {
     }
 
     public static TextView bigButton(Context c, String label, boolean primary) {
-        TextView t = text(c, label, 15, primary ? Color.WHITE : TEXT, true);
+        TextView t = text(c, label, 15, primary ? Color.WHITE : BTN_TEXT, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(c, 12), dp(c, 15), dp(c, 12), dp(c, 15));
         if (primary) {
             // iOS Filled Button：主色实心、14dp 圆角、白色文字
             GradientDrawable g = new GradientDrawable();
-            g.setColor(ACCENT);
+            g.setColor(BTN_PRIMARY);
             g.setCornerRadius(dp(c, 24));
             t.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), g, null));
         } else {
-            ripple(t, STYLE_IOS ? alpha(CARD_ALT, 0.70f) : CARD_ALT, dp(c, 24));
+            ripple(t, BTN_SECONDARY, dp(c, 24));
         }
         pressFeedback(t);
         return t;
@@ -738,12 +748,12 @@ public final class Ui {
         t.setPadding(dp(c, 8), dp(c, 11), dp(c, 8), dp(c, 11));
         if (primary) {
             GradientDrawable g = new GradientDrawable();
-            g.setColor(ACCENT);
+            g.setColor(BTN_PRIMARY);
             g.setCornerRadius(dp(c, 20));
             t.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), g, null));
         } else {
-            ripple(t, STYLE_IOS ? alpha(CARD_ALT, 0.70f) : CARD_ALT, dp(c, 20));
+            ripple(t, BTN_SECONDARY, dp(c, 20));
         }
         pressFeedback(t);
         return t;
@@ -768,7 +778,7 @@ public final class Ui {
         content.setColor(contentColor);
         content.setCornerRadius(radiusPx);
         RippleDrawable rd = new RippleDrawable(
-                ColorStateList.valueOf(alpha(TEXT, 0.12f)), content, null);
+                ColorStateList.valueOf(alpha(BTN_TEXT, 0.18f)), content, null);
         v.setBackground(rd);
     }
 
