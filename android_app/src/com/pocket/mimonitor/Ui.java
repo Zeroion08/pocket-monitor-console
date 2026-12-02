@@ -266,7 +266,7 @@ public final class Ui {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         // 大圆角 + 磨砂玻璃（半透明底 + 顶部高光 + 浅色描边）
-        l.setBackground(glassCard(c, dp(c, STYLE_IOS ? 28 : 16)));
+        l.setBackground(glassCard(c, dp(c, 28)));   // 卡片圆角统一 28dp（描边同半径）
         int p = dp(c, 14);
         l.setPadding(p, p, p, p);
         l.setClipChildren(false);

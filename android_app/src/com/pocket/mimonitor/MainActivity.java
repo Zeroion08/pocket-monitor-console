@@ -1005,7 +1005,7 @@ public class MainActivity extends Activity {
         ipEdit.setSingleLine(true);
         ipEdit.setPadding(Ui.dp(this, 12), Ui.dp(this, 12),
                 Ui.dp(this, 12), Ui.dp(this, 12));
-        Ui.setCorner(ipEdit, Ui.alpha(Ui.CARD_ALT, 0.9f), Ui.dp(this, 20));
+        Ui.setCorner(ipEdit, Ui.alpha(Ui.CARD_ALT, 0.9f), Ui.dp(this, 22));
         conn.addView(ipEdit, withTop(Ui.dp(this, 12)));
 
         connectBtn = Ui.bigButton(this, "连接", true);

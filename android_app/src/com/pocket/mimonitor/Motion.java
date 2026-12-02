@@ -43,6 +43,25 @@ public final class Motion {
     /** 标准曲线（Material standard），用于位移类。 */
     public static final Interpolator EASE_STANDARD = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
 
+    /**
+     * Back-out 缓动（先冲过头再回落）。翻页牌、弹跳类动效用它才有"曲线感"。
+     *
+     * @param overshoot 过冲量，1.0 约 10%，1.7 约 18%
+     */
+    public static final class BackOutInterpolator implements Interpolator {
+        private final float s;
+
+        public BackOutInterpolator(float overshoot) {
+            this.s = Math.max(0.2f, overshoot);
+        }
+
+        @Override
+        public float getInterpolation(float t) {
+            float u = t - 1f;
+            return u * u * ((s + 1f) * u + s) + 1f;
+        }
+    }
+
     // ---------------- 弹簧常量（ui-moments 的 springValue） ----------------
 
     /** 振荡角频率 ω_d = 13 rad/s。 */
