@@ -55,10 +55,12 @@ public class Segmented extends LinearLayout {
         int pad = Ui.dp(c, 3);
         setPadding(pad, pad, pad, pad);
         trackPaint.setColor(Ui.BTN_SECONDARY);
-        // 列数多（4 列以上）时缩小胶囊内边距与字号，保证一行能放下
+        // 列数多（4 列以上）时缩小胶囊：内边距、字号、高度都降一档，保证一行放下
         boolean compact = this.perRow >= 4;
-        int hPad = Ui.dp(c, compact ? 5 : 8);
+        int hPad = Ui.dp(c, compact ? 4 : 8);
+        int vPad = Ui.dp(c, compact ? 7 : 9);
         int textSp = compact ? 12 : 13;
+        int minH = Ui.dp(c, compact ? 34 : 36);
 
         LinearLayout row = null;
         for (int i = 0; i < labels.length; i++) {
@@ -78,8 +80,8 @@ public class Segmented extends LinearLayout {
             t.setSingleLine(true);
             t.setEllipsize(TextUtils.TruncateAt.END);
             t.setIncludeFontPadding(false);
-            t.setPadding(hPad, Ui.dp(c, compact ? 8 : 9), hPad, Ui.dp(c, compact ? 8 : 9));
-            t.setMinHeight(Ui.dp(c, 36));
+            t.setPadding(hPad, vPad, hPad, vPad);
+            t.setMinHeight(minH);
             chips.add(t);
 
             LayoutParams lp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);

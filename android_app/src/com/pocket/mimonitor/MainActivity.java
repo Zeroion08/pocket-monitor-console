@@ -700,7 +700,9 @@ public class MainActivity extends Activity {
             LinearLayout card = Ui.card(this);
             card.addView(Ui.title(this, def.label));
             int selected = 0;
-            LinearLayout grid = Ui.chipGrid(this, def.names, selected, 3);
+            // ≤4 个选项 → 排成单行（胶囊会同步缩小）；5~6 个仍分两行，避免文字挤爆
+            int perRow = def.names.length <= 4 ? def.names.length : 3;
+            LinearLayout grid = Ui.chipGrid(this, def.names, selected, perRow);
             grid.setLayoutParams(withTop(Ui.dp(this, 12)));
             card.addView(grid);
             pg.addView(card, Ui.cardLp(this));
