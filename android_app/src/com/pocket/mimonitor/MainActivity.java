@@ -19,7 +19,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -259,6 +258,14 @@ public class MainActivity extends Activity {
 
     /** 截取当前窗口画面（半分辨率，内存安全），用于主题切换过渡。 */
     private Bitmap captureThemeSnapshot() {
+        // 连点切换时回收上一张，避免大图堆积
+        if (sThemeSnapshot != null) {
+            try {
+                sThemeSnapshot.recycle();
+            } catch (Throwable ignored) {
+            }
+            sThemeSnapshot = null;
+        }
         try {
             View decor = getWindow().getDecorView();
             int w = decor.getWidth(), h = decor.getHeight();

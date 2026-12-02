@@ -25,6 +25,8 @@ public class IosSwitch extends CompoundButton {
     /** 0 = 关，1 = 开（弹簧动画驱动，可能短暂越界一点，画的时候夹紧）。 */
     private float pos;
     private Motion.Spring anim;
+    /** 是否是用户手指拨动的（启动时程序回填状态不应该振动）。 */
+    private boolean userTouch;
 
     public IosSwitch(Context c) {
         super(c);
@@ -52,8 +54,16 @@ public class IosSwitch extends CompoundButton {
         boolean changed = checked != isChecked();
         super.setChecked(checked);
         if (!changed) return;
-        Haptics.tap();
+        if (userTouch) Haptics.tap();   // 只有手指拨动才振；程序回填状态不振
         animateTo(checked ? 1f : 0f);
+    }
+
+    @Override
+    public boolean onTouchEvent(android.view.MotionEvent e) {
+        if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+            userTouch = true;
+        }
+        return super.onTouchEvent(e);
     }
 
     private void animateTo(float target) {

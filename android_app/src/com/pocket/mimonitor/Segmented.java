@@ -157,6 +157,7 @@ public class Segmented extends LinearLayout {
             public void onEnd(float value) {
                 progress = 1f;
                 lerpPill();
+                anim = null;   // 结束后允许布局变化时重新贴合
                 invalidate();
             }
         });

@@ -258,18 +258,6 @@ public final class Ui {
 
     /** 卡片渐变轮换计数（同页内交替两级浓度，制造节奏）。 */
     private static int CARD_TINT;
-
-    /**
-     * 降低饱和度（保留色相与明度）。k=0 完全变灰，k=1 不变。
-     * 纯色主色在深色界面里会"扎眼"，乘 0.5 左右最舒服。
-     */
-    public static int mute(int color, float k) {
-        float[] hsv = new float[3];
-        Color.colorToHSV(color, hsv);
-        hsv[1] = Math.max(0f, Math.min(1f, hsv[1] * k));
-        return Color.HSVToColor(Color.alpha(color), hsv);
-    }
-
     /**
      * 卡片背景：照监控项目的做法 —— 卡片纯色 + 1px 细分线，只用极淡的顶部高光
      * 保留一点玻璃质感（不叠加色晕，奶油白底上会更干净）。
@@ -296,15 +284,6 @@ public final class Ui {
 
         return new LayerDrawable(new Drawable[]{base, sheen});
     }
-
-    /** 每页的同色相极淡色晕（磨砂玻璃需要"后面有点东西"才像玻璃）。 */
-    public static Drawable pageWash(Context c, int hue) {
-        int top = blend(BG, hue, 0.03f);
-        GradientDrawable g = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, BG, BG});
-        return g;
-    }
-
     private Ui() {
     }
 
@@ -536,27 +515,6 @@ public final class Ui {
         d.setCornerRadius(radiusPx);
         v.setBackground(d);
     }
-
-    /** 胶囊按钮；选中态系统蓝底白字，未选中灰底浅字。 */
-    public static TextView chip(Context c, String label, boolean selected) {
-        TextView t = new TextView(c);
-        t.setText(label);
-        t.setGravity(Gravity.CENTER);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setIncludeFontPadding(false);
-        t.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        t.setTextColor(selected ? Color.WHITE : SUB);
-        t.setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
-        t.setMinWidth(dp(c, 62));
-        t.setMinHeight(dp(c, 36));   // 选中加粗后高度不跳变
-        // 初始与点击后走同一套绘制，避免"点一下变方角"
-        paintChip(t, selected);
-        pressFeedback(t);
-        return t;
-    }
-
     /** 一排胶囊；返回容器，调用方负责给每个 child 设点击监听。 */
     /**
      * iOS UISegmentedControl：一条圆角浅色轨道，选中的那一段是白色浮起块。
