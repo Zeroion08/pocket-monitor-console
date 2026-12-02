@@ -596,11 +596,11 @@ public class Monitor {
      * 游戏特性（准星/动态准星/狙击镜/夜视/FPS 计数器）。对齐桌面版：
      * ① 依赖前置：动态准星需先开准星，夜视需先开狙击镜；
      * ② 写完必须发 refreshPq 广播，否则画质服务不重读设置（无效果的根因）；
-     * ③ 准星改值需重触发游戏模式（标准→游戏），OSD 才会重绘准星层。
+     * ③ 准星改值需重触发游戏模式（标准→游戏），画质服务才会重绘准星层。
      * 返回补充提示（如自动开启的依赖项），null 表示无需提示。
      */
     public String setGameFeature(String key, int val) throws IOException {
-        // 联动动作（自动切模式/关 320Hz）静音，只弹用户点的那一项
+        // 联动动作（自动切模式/关 320Hz）不再额外提示，只处理用户点的那一项
         osdMuted = true;
         try {
             return setGameFeatureInner(key, val);
@@ -635,7 +635,7 @@ public class Monitor {
             setMode(isHdr ? MODE_HDR[1] : MODE_SDR[1]);
             note = (note == null ? "" : note + "；") + "已自动切换到游戏模式";
         } else if ("front_sight_index".equals(key) && inGame) {
-            // 准星改值：重触发游戏模式让 OSD 重绘准星层（保持当前信号档）
+            // 准星改值：重触发游戏模式让画质服务重绘准星层（保持当前信号档）
             int[] tab = isHdr ? MODE_HDR : MODE_SDR;
             put("picture_mode", tab[0]);
             try {
@@ -715,44 +715,19 @@ public class Monitor {
         return v != null && v == 1 ? 1 : 0;
     }
 
-    // ---------------- 显示器 OSD 弹出（设置变更时底部胶囊提示） ----------------
-
-    private static final String OSD_PKG = "com.pocket.osd";
+    // ---------------- 显示器 OSD 提示：v2.23 起已移除 ----------------
+    //
+    // 为什么移除：显示器内部的 Android 系统与外接 HDMI/DP 是两个**独立信号源**。
+    // 原实现是在显示器自己的系统里 `am start` 拉起一个 Activity，这会让显示器
+    // 把画面切到内部系统界面（黑屏一下，提示弹在安卓 UI 而不是画面上），
+    // 物理上不可能叠加在当前画面上 —— 实测完全不可用，故整段删除。
+    //
+    // 这里保留一个空的 osd(...) 方法，避免所有调用点（亮度/画质/游戏功能等）
+    // 全部改签名带来的风险。
     private volatile boolean osdMuted = false;
-    private boolean osdReady = false;
 
-    /**
-     * 在显示器底部弹出设置状态（依托 osd_apk 的透明活动，2 秒自动消失）。
-     * 失败静默，绝不影响控制指令本身。
-     */
     private void osd(String text) {
-        if (osdMuted || text == null || text.isEmpty()) return;
-        try {
-            ensureOsd();
-            shell("am start -f 0x10000000 -n " + OSD_PKG + "/.OsdActivity --es t '"
-                    + text.replace("'", "") + "' >/dev/null 2>&1");
-        } catch (Exception ignored) {
-        }
-    }
-
-    /** 首次使用时静默安装 OSD 助手（与守护 APK 同款 push + pm install）。 */
-    private void ensureOsd() throws IOException {
-        if (osdReady) return;
-        String p = shell("pm path " + OSD_PKG + " 2>/dev/null | head -n1").trim();
-        if (!p.contains(OSD_PKG)) {
-            byte[] apk = assets.read("osd-signed.apk");
-            if (apk == null) return;
-            String tmp = "/data/local/tmp/osd-signed.apk";
-            try {
-                conn.push(apk, tmp);
-            } catch (IOException e) {
-                pushViaShell(apk, tmp);
-            }
-            String out = shell("pm install -r -d " + tmp);
-            shell("rm -f " + tmp);
-            if (!out.contains("Success")) return;
-        }
-        osdReady = true;
+        // no-op：OSD 功能已移除
     }
 
     private static String onOff(int v) {

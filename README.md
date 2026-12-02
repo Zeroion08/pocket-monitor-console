@@ -3,7 +3,7 @@
 用手机通过 **ADB 无线控制**红米 G Pro 27U 显示器的控制台 App。
 纯 TCP 实现 ADB 协议 —— **不依赖 root、不需要电脑、不需要第三方 App**。
 
-`versionName 2.22` · `versionCode 42` · 包名 `com.pocket.mimonitor` · Android 7.0+（minSdk 24 / targetSdk 34）
+`versionName 2.23` · `versionCode 43` · 包名 `com.pocket.mimonitor` · Android 7.0+（minSdk 24 / targetSdk 34）
 
 <p>
 <img src="docs/screenshots/remote-top.png" width="32%" alt="遥控页">
@@ -40,7 +40,6 @@
 - 全页面按键模拟振动（轻触 / 确认 / 电源分级）
 - 顶部型号自动识别：`MiTV-MFFU1` → 红米 G Pro 27U，`MiBOX4` → 小米盒子 4S
 - 遥控页「回到目标信号源」：点按切回、长按把当前信号设为目标
-- **显示器端 OSD**：每次参数修改成功后，显示器底部弹出胶囊状态条（如「运动补偿 · 开」），2.2 秒自动消失
 
 ## 连接
 
@@ -101,7 +100,6 @@ android_app/                  # 主工程（纯 Java，无 Gradle）
 ├── ADB保活部署教程.txt
 ├── res/                      # 图标与字符串
 ├── assets/                   # 内置 ADB 密钥 + 守护 APK + 工具 jar
-│   ├── osd-signed.apk        # 显示器端 OSD 助手
 │   ├── adbguardian-signed.apk
 │   ├── ColorfulLedTool.jar
 │   ├── MtkDirectTool.jar
@@ -118,7 +116,7 @@ android_app/                  # 主工程（纯 Java，无 Gradle）
     ├── Haptics.java          # 分级振动
     └── Dbg / ShellTest / ...  # 桌面验证工具，不进 APK
 
-osd_apk/                      # 显示器端 OSD 浮层小工程
+osd_apk/                      # 已归档（v2.23 起 OSD 功能移除，仅留作参考）
 └── src/com/pocket/osd/OsdActivity.java
 
 docs/screenshots/             # 截图
@@ -126,6 +124,14 @@ archive/                      # 历史发布包（v2.5）
 ```
 
 ## 版本记录
+
+### v2.23（2026-12-02）
+
+- **移除「显示器端 OSD 提示」功能**。原实现是在显示器自己的 Android 系统里用
+  `am start` 拉起一个 Activity 来显示胶囊，但 **显示器内部系统与外接 HDMI/DP 是两个独立信号源**——
+  拉起 Activity 会让显示器把画面切到内部系统界面（黑屏一下，提示弹在安卓 UI 上而不是画面上），
+  物理上无法叠加在当前画面，实测完全不可用。相关代码与 `osd-signed.apk` 资源已全部删除。
+- 版本号 `2.23` / `versionCode 43`
 
 ### v2.22（2026-12-02）
 
@@ -158,6 +164,9 @@ archive/                      # 历史发布包（v2.5）
 
 ## 已知限制
 
+- **显示器端 OSD 提示已移除**（v2.23）。原因见版本记录：内部系统与外接信号是不同信号源，无法叠加。
+  如果你的显示器上此前被装过 `com.pocket.osd`，它不会再被唤起，可以忽略。
+
 - 显示器端 ADB 为**单客户端**：手机 App、电脑工具、模拟器测试 App 不能同时连同一台显示器。
 - OSD 弹出依赖显示器允许安装第三方 APK；部分固件可能拦截，此时参数仍生效，只是不弹提示。
 - 语音助手走系统 Assist 通道 + `KEYCODE_ASSIST` 双保险，个别 MiTV 固件无响应属固件限制。
@@ -168,6 +177,7 @@ archive/                      # 历史发布包（v2.5）
 - `android_app/assets/adb_key.txt` 是一把 **ADB 私钥**（DER/base64），用于 ADB 客户端鉴权。
   实测该显示器 `ro.adb.secure=0`，这把钥匙实际未启用；若你介意，可以自行替换该文件后重新构建。
 - 除 ADB 之外，本 App 不申请任何敏感权限（仅网络、WiFi 状态、振动）。
+- v2.23 起不再向显示器推送安装任何 APK（OSD 助手已移除），只保留 ADB 保活守护。
 
 ## 免责声明
 
