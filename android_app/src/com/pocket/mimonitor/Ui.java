@@ -217,8 +217,10 @@ public final class Ui {
 
     /** 滑杆刻度点（百分比）：经过时轻震，松手时小范围对齐，方便快速定位。 */
     private static final int[] DETENT_PCT = {20, 50, 75, 100};
-    /** 松手时允许对齐到刻度的最大偏差（格）。小心一点，避免"松手后数值跳"。 */
-    private static final int DETENT_SNAP = 2;
+    /** 松手时允许对齐到刻度的最大偏差（格）。 */
+    private static final int DETENT_SNAP = 3;
+    /** 切页入场时子元素的起始缩放（放大 → 收缩）。 */
+    private static final float FROM_SCALE = 1.06f;
 
     /** 卡片渐变轮换计数（同页内交替两级浓度，制造节奏）。 */
     private static int CARD_TINT;
@@ -309,6 +311,48 @@ public final class Ui {
         t.setLetterSpacing(-0.02f);
         t.setPadding(dp(c, 2), dp(c, 8), dp(c, 2), dp(c, 10));
         return t;
+    }
+
+    /**
+     * 带图标的页面标题：图标从左侧滑入并放大淡入，标题稍晚淡入（渐显）。
+     *
+     * @param iconKind IconView 的图标类型（HOME / DISPLAY / GAME / REMOTE / SOURCE / SETTINGS）
+     */
+    public static LinearLayout largeTitle(Context c, String s, int iconKind) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(c, 2), dp(c, 8), dp(c, 2), dp(c, 10));
+
+        final IconView icon = new IconView(c, iconKind);
+        icon.setTint(ACCENT);
+        row.addView(icon, new LinearLayout.LayoutParams(dp(c, 32), dp(c, 32)));
+
+        TextView t = text(c, s, 32, TEXT, true);
+        t.setLetterSpacing(-0.02f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(c, 10);
+        row.addView(t, lp);
+
+        final TextView title = t;
+        final float dx = dp(c, 8);
+        row.post(new Runnable() {
+            @Override
+            public void run() {
+                icon.setAlpha(0f);
+                icon.setTranslationX(-dx);
+                icon.setScaleX(0.6f);
+                icon.setScaleY(0.6f);
+                icon.animate().alpha(1f).translationX(0f)
+                        .scaleX(1f).scaleY(1f)
+                        .setDuration(320).setInterpolator(Motion.EASE_OUT).start();
+                title.setAlpha(0f);
+                title.animate().alpha(1f).setStartDelay(90)
+                        .setDuration(340).setInterpolator(Motion.EASE_OUT).start();
+            }
+        });
+        return row;
     }
 
     public static TextView hint(Context c, String s) {
@@ -556,18 +600,32 @@ public final class Ui {
             private int lastP = Integer.MIN_VALUE;
             private long lastT = 0L;
             private float velocity = 0f;   // 进度单位 / 秒
+            /** 防止磁吸 setProgress 递归。 */
+            private boolean magnetizing = false;
 
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                // ---- 刻度点：只做提示，绝不改数值（否则数值会被拉着跳）----
-                if (fromUser && lastP != Integer.MIN_VALUE && p != lastP) {
+                // ---- 刻度点：经过轻震 + ±1 格强磁吸 ----
+                // 只修正 1 格：数值看起来仍然跟手，但会有明确的"咔"一下。
+                if (fromUser && !magnetizing) {
                     int span = Math.max(1, max - min);
-                    int lo = Math.min(lastP, p), hi = Math.max(lastP, p);
+                    if (lastP != Integer.MIN_VALUE && p != lastP) {
+                        int lo = Math.min(lastP, p), hi = Math.max(lastP, p);
+                        for (int pct : DETENT_PCT) {
+                            int dv = Math.round(span * pct / 100f);
+                            if (dv > lo && dv <= hi) {
+                                Haptics.tick();
+                                break;
+                            }
+                        }
+                    }
                     for (int pct : DETENT_PCT) {
                         int dv = Math.round(span * pct / 100f);
-                        if (dv > lo && dv <= hi) {
-                            Haptics.tick();     // 经过刻度点时"哒"一下
-                            break;
+                        if (Math.abs(p - dv) == 1) {
+                            magnetizing = true;
+                            s.setProgress(dv);
+                            magnetizing = false;
+                            return;
                         }
                     }
                 }
@@ -822,23 +880,50 @@ public final class Ui {
         if (root != null) {
             root.animate().cancel();
             root.setAlpha(0f);
-            root.animate().alpha(1f)
-                    .setDuration(220).setInterpolator(Motion.EASE_OUT).start();
+            root.setScaleX(1.03f);
+            root.setScaleY(1.03f);
+            root.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .setDuration(240).setInterpolator(Motion.EASE_OUT).start();
         }
         if (page == null) return;
+        final boolean motion = Motion.enabled(page.getContext());
         int n = Math.min(page.getChildCount(), 12);
         for (int i = 0; i < n; i++) {
-            View ch = page.getChildAt(i);
+            final View ch = page.getChildAt(i);
             if (ch == null) continue;
             ch.animate().cancel();
             ch.setAlpha(0f);
-            ch.setScaleX(0.985f);
-            ch.setScaleY(0.985f);
-            ch.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                    .setStartDelay(24L * i)
-                    .setDuration(260)
-                    .setInterpolator(Motion.EASE_OUT)
-                    .start();
+            ch.setScaleX(FROM_SCALE);
+            ch.setScaleY(FROM_SCALE);
+            ch.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (!motion) {
+                        ch.setScaleX(1f);
+                        ch.setScaleY(1f);
+                        ch.setAlpha(1f);
+                        return;
+                    }
+                    // 放大 → 收缩 → 轻微过冲 → 归位（类似安卓返回桌面图标的收缩回弹）
+                    Motion.spring(FROM_SCALE, 1f, -2.2f, true, new Motion.OnSpring() {
+                        @Override
+                        public void onValue(float value) {
+                            float s = Math.max(0.96f, Math.min(1.08f, value));
+                            ch.setScaleX(s);
+                            ch.setScaleY(s);
+                            ch.setAlpha(Math.max(0f, Math.min(1f,
+                                    (FROM_SCALE - s) / (FROM_SCALE - 1f))));
+                        }
+
+                        @Override
+                        public void onEnd(float value) {
+                            ch.setScaleX(1f);
+                            ch.setScaleY(1f);
+                            ch.setAlpha(1f);
+                        }
+                    });
+                }
+            }, 26L * i);
         }
     }
 

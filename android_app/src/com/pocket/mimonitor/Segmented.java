@@ -55,6 +55,10 @@ public class Segmented extends LinearLayout {
         int pad = Ui.dp(c, 3);
         setPadding(pad, pad, pad, pad);
         trackPaint.setColor(Ui.BTN_SECONDARY);
+        // 列数多（4 列以上）时缩小胶囊内边距与字号，保证一行能放下
+        boolean compact = this.perRow >= 4;
+        int hPad = Ui.dp(c, compact ? 5 : 8);
+        int textSp = compact ? 12 : 13;
 
         LinearLayout row = null;
         for (int i = 0; i < labels.length; i++) {
@@ -70,11 +74,11 @@ public class Segmented extends LinearLayout {
             TextView t = new TextView(c);
             t.setText(labels[i]);
             t.setGravity(Gravity.CENTER);
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
             t.setSingleLine(true);
             t.setEllipsize(TextUtils.TruncateAt.END);
             t.setIncludeFontPadding(false);
-            t.setPadding(Ui.dp(c, 8), Ui.dp(c, 9), Ui.dp(c, 8), Ui.dp(c, 9));
+            t.setPadding(hPad, Ui.dp(c, compact ? 8 : 9), hPad, Ui.dp(c, compact ? 8 : 9));
             t.setMinHeight(Ui.dp(c, 36));
             chips.add(t);
 
@@ -190,12 +194,11 @@ public class Segmented extends LinearLayout {
                     progress = 1f;
                 }
             }
-            if (singleRow) {
-                track.set(getPaddingLeft(), getPaddingTop(),
-                        getWidth() - getPaddingRight(), getHeight() - getPaddingBottom());
-                float rr = track.height() / 2f;
-                canvas.drawRoundRect(track, rr, rr, trackPaint);
-            }
+            // 所有分组都带"下层轨道框"：单行是胶囊，多行是整体圆角框
+            track.set(getPaddingLeft(), getPaddingTop(),
+                    getWidth() - getPaddingRight(), getHeight() - getPaddingBottom());
+            float rr = singleRow ? track.height() / 2f : Ui.dp(getContext(), 20);
+            canvas.drawRoundRect(track, rr, rr, trackPaint);
             if (!pill.isEmpty()) {
                 float pr = pill.height() / 2f;
                 canvas.drawRoundRect(pill, pr, pr, pillPaint);

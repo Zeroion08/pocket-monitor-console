@@ -417,7 +417,7 @@ public class MainActivity extends Activity {
     private void buildHome() {
         Ui.usePageHue(0);
         LinearLayout pg = pages[0];
-        pg.addView(Ui.largeTitle(this, "主控台"));
+        pg.addView(Ui.largeTitle(this, "主控台", IconView.HOME));
 
         LinearLayout dev = Ui.card(this);
         dev.addView(Ui.hint(this, "当前设备"));
@@ -605,7 +605,7 @@ public class MainActivity extends Activity {
     private void buildPicture() {
         Ui.usePageHue(1);
         LinearLayout pg = pages[1];
-        pg.addView(Ui.largeTitle(this, "画面"));
+        pg.addView(Ui.largeTitle(this, "画面", IconView.DISPLAY));
 
         // HDR/SDR 状态徽章：实时显示当前信号档位
         LinearLayout badgeCard = Ui.card(this);
@@ -658,7 +658,7 @@ public class MainActivity extends Activity {
     private void buildGame() {
         Ui.usePageHue(2);
         LinearLayout pg = pages[2];
-        pg.addView(Ui.largeTitle(this, "游戏"));
+        pg.addView(Ui.largeTitle(this, "游戏", IconView.GAME));
 
         // 提示条：非游戏模式时提示功能未生效
         LinearLayout hintCard = Ui.card(this);
@@ -801,10 +801,7 @@ public class MainActivity extends Activity {
     private void buildRemote() {
         Ui.usePageHue(3);
         LinearLayout pg = pages[3];
-        TextView pageTitle = Ui.text(this, "遥控", 22, Ui.TEXT, true);
-        pageTitle.setPadding(Ui.dp(this, 2), Ui.dp(this, 8),
-                Ui.dp(this, 2), Ui.dp(this, 2));
-        pg.addView(pageTitle);
+        pg.addView(Ui.largeTitle(this, "遥控", IconView.REMOTE));
 
         // 电源：息屏 重启 唤醒（置顶，紧凑一行，无标题无提示）
         LinearLayout pwr = Ui.card(this);
@@ -949,7 +946,7 @@ public class MainActivity extends Activity {
     private void buildSource() {
         Ui.usePageHue(4);
         LinearLayout pg = pages[4];
-        pg.addView(Ui.largeTitle(this, "信号源"));
+        pg.addView(Ui.largeTitle(this, "信号源", IconView.SOURCE));
         LinearLayout card = Ui.card(this);
         card.addView(Ui.title(this, "输入信号源"));
         card.addView(Ui.hint(this, "切换会重启播放器，属正常现象"),
@@ -989,7 +986,7 @@ public class MainActivity extends Activity {
     private void buildSettings() {
         Ui.usePageHue(5);
         LinearLayout pg = pages[5];
-        pg.addView(Ui.largeTitle(this, "设置"));
+        pg.addView(Ui.largeTitle(this, "设置", IconView.SETTINGS));
 
         LinearLayout conn = Ui.card(this);
         conn.addView(Ui.title(this, "连接显示器"));
