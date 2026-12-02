@@ -1,4 +1,4 @@
-# ---- 签名密钥：绝对不要提交 ----
+﻿# ---- 签名密钥：绝对不要提交 ----
 *.keystore
 *.jks
 app.keystore
@@ -9,8 +9,11 @@ osd.keystore
 # ---- 构建产物 ----
 build/
 *.apk
+*.idsig
 !/android_app/assets/*.apk
+*.idsig
 !/osd_apk/assets/*.apk
+*.idsig
 classes/
 *.class
 *.dex
