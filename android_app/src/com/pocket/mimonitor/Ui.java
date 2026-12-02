@@ -279,11 +279,15 @@ public final class Ui {
      */
     public static Drawable glassCard(Context c, int radiusPx) {
         if (!STYLE_IOS) {
-            // 经典工业风：不透明卡片 + 细描边 + 小圆角
+            // 普通界面：不透明卡片。
+            // 亮色下不要任何线条边框（卡片靠底色差 + 圆角分层）；
+            // 深色下保留极细描边，否则深底深卡没有边界。
             GradientDrawable flat = new GradientDrawable();
             flat.setColor(CARD);
             flat.setCornerRadius(radiusPx);
-            flat.setStroke(Math.max(1, dp(c, 1)), LINE);
+            if (DARK) {
+                flat.setStroke(Math.max(1, dp(c, 1)), LINE);
+            }
             return flat;
         }
         // 磨砂玻璃：半透明面板 + 白色发丝边 + 顶部高光（背景色斑会透出来）
