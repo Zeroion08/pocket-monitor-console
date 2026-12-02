@@ -404,6 +404,27 @@ public final class Ui {
         return lp;
     }
 
+    /**
+     * 画「选中 / 未选中」的胶囊块。点击后的重绘必须走这里 ——
+     * 之前 MainActivity.paintChips 自己用 11dp 圆角 + 橙色重画，
+     * 所以点一下胶囊就变成橙色小方角矩形。
+     */
+    public static void paintChip(TextView t, boolean on) {
+        if (t == null) return;
+        Context c = t.getContext();
+        boolean seg = "seg".equals(t.getTag());     // chipRow 里的分段控件
+        if (seg) {
+            t.setTextColor(on ? TEXT : SUB);
+            t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            setCorner(t, on ? alpha(blend(CARD_ALT, CARD, 0.75f), STYLE_IOS ? 0.96f : 1f)
+                            : Color.TRANSPARENT, dp(c, 99));
+        } else {
+            t.setTextColor(on ? Color.WHITE : SUB);
+            t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            setCorner(t, on ? ACCENT : alpha(CARD_ALT, STYLE_IOS ? 0.66f : 1f), dp(c, 99));
+        }
+    }
+
     public static void setCorner(View v, int color, int radiusPx) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
@@ -425,10 +446,8 @@ public final class Ui {
         t.setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
         t.setMinWidth(dp(c, 62));
         t.setMinHeight(dp(c, 36));   // 选中加粗后高度不跳变
-        // 真胶囊（半径给超大值即取高度一半）：大圆角、不要小方角
-        setCorner(t, selected ? ACCENT : alpha(CARD_ALT, STYLE_IOS ? 0.66f : 1f),
-                dp(c, STYLE_IOS ? 99 : 10));
-        t.setTextColor(selected ? Color.WHITE : SUB);
+        // 初始与点击后走同一套绘制，避免"点一下变方角"
+        paintChip(t, selected);
         pressFeedback(t);
         return t;
     }
@@ -444,13 +463,14 @@ public final class Ui {
         track.setGravity(Gravity.CENTER_VERTICAL);
         int pad = dp(c, 3);
         track.setPadding(pad, pad, pad, pad);
-        setCorner(track, alpha(CARD_ALT, STYLE_IOS ? 0.66f : 1f), dp(c, STYLE_IOS ? 99 : 12));
+        setCorner(track, alpha(CARD_ALT, STYLE_IOS ? 0.66f : 1f), dp(c, 99));
         for (int i = 0; i < labels.length; i++) {
             boolean on = i == selectedIndex;
             TextView chip = chip(c, labels[i], false);
+            chip.setTag("seg");   // paintChip 据此走分段画法
             // 选中段：白底（暗色下是更亮的灰）+ 深色字，模拟 UISegmentedControl 的浮起块
             setCorner(chip, on ? alpha(blend(CARD_ALT, CARD, 0.75f), STYLE_IOS ? 0.96f : 1f) : Color.TRANSPARENT,
-                    dp(c, STYLE_IOS ? 99 : 10));
+                    dp(c, 99));
             chip.setTextColor(on ? TEXT : SUB);
             chip.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -682,11 +702,11 @@ public final class Ui {
             // iOS Filled Button：主色实心、14dp 圆角、白色文字
             GradientDrawable g = new GradientDrawable();
             g.setColor(ACCENT);
-            g.setCornerRadius(dp(c, STYLE_IOS ? 24 : 12));
+            g.setCornerRadius(dp(c, 24));
             t.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), g, null));
         } else {
-            ripple(t, STYLE_IOS ? alpha(CARD_ALT, 0.70f) : CARD_ALT, dp(c, STYLE_IOS ? 24 : 12));
+            ripple(t, STYLE_IOS ? alpha(CARD_ALT, 0.70f) : CARD_ALT, dp(c, 24));
         }
         pressFeedback(t);
         return t;
@@ -700,11 +720,11 @@ public final class Ui {
         if (primary) {
             GradientDrawable g = new GradientDrawable();
             g.setColor(ACCENT);
-            g.setCornerRadius(dp(c, STYLE_IOS ? 20 : 10));
+            g.setCornerRadius(dp(c, 20));
             t.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), g, null));
         } else {
-            ripple(t, STYLE_IOS ? alpha(CARD_ALT, 0.70f) : CARD_ALT, dp(c, STYLE_IOS ? 20 : 10));
+            ripple(t, STYLE_IOS ? alpha(CARD_ALT, 0.70f) : CARD_ALT, dp(c, 20));
         }
         pressFeedback(t);
         return t;

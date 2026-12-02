@@ -1019,7 +1019,7 @@ public class MainActivity extends Activity {
         ipEdit.setSingleLine(true);
         ipEdit.setPadding(Ui.dp(this, 12), Ui.dp(this, 12),
                 Ui.dp(this, 12), Ui.dp(this, 12));
-        Ui.setCorner(ipEdit, Ui.CARD_ALT, Ui.dp(this, 12));
+        Ui.setCorner(ipEdit, Ui.alpha(Ui.CARD_ALT, 0.9f), Ui.dp(this, 20));
         conn.addView(ipEdit, withTop(Ui.dp(this, 12)));
 
         connectBtn = Ui.bigButton(this, "连接", true);
@@ -1470,9 +1470,8 @@ public class MainActivity extends Activity {
         for (int i = 0; i < list.size(); i++) {
             TextView t = list.get(i);
             boolean on = i == selected;
-            t.setTextColor(on ? Color.WHITE : Ui.SUB);
-            t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            Ui.setCorner(t, on ? Ui.ACCENT : Ui.CARD_ALT, Ui.dp(this, 11));
+            // 统一交给 Ui.paintChip（胶囊圆角 + 与初始状态一致的配色）
+            Ui.paintChip(t, on);
         }
     }
 
